@@ -1,0 +1,293 @@
+package com.nata.reallife
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.*
+
+private val Ink = Color(0xFF080D18)
+private val Panel = Color(0xFF111B2B)
+private val Line = Color(0xFF24344A)
+private val Cyan = Color(0xFF54D9E8)
+private val Mint = Color(0xFF91E7C2)
+private val Muted = Color(0xFF91A2B8)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { RealLifeApp() }
+    }
+}
+
+@Composable
+fun RealLifeApp() {
+    var tab by remember { mutableStateOf(0) }
+    var selected by remember { mutableStateOf("Gravity") }
+    var gravity by remember { mutableFloatStateOf(9.8f) }
+    var mass by remember { mutableFloatStateOf(5f) }
+    var speed by remember { mutableFloatStateOf(3f) }
+    var running by remember { mutableStateOf(true) }
+    MaterialTheme(colorScheme = darkColorScheme(background = Ink, surface = Panel, primary = Cyan, secondary = Mint)) {
+        Scaffold(containerColor = Ink, bottomBar = {
+            NavigationBar(containerColor = Panel, contentColor = Muted) {
+                listOf("Explore", "Lab", "Theories", "Notes").forEachIndexed { i, label ->
+                    NavigationBarItem(selected = tab == i, onClick = { tab = i },
+                        icon = { Icon(listOf(Icons.Default.Explore, Icons.Default.Science, Icons.Default.Public, Icons.Default.MenuBook)[i], null) },
+                        label = { Text(label, fontSize = 10.sp) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Cyan, selectedTextColor = Cyan, indicatorColor = Color(0xFF20384A)))
+                }
+            }
+        }) { pad ->
+            Column(Modifier.fillMaxSize().padding(pad).background(Brush.verticalGradient(listOf(Color(0xFF0D1A2A), Ink))).padding(horizontal = 18.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(38.dp).background(Color(0xFF153345), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.BubbleChart, null, tint = Cyan) }
+                    Spacer(Modifier.width(10.dp))
+                    Column { Text("REAL LIFE", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = Color.White); Text("A universe on your fingertips", fontSize = 11.sp, color = Muted) }
+                    Spacer(Modifier.weight(1f))
+                    Text("v1.0", color = Muted, fontSize = 11.sp)
+                }
+                when (tab) {
+                    0 -> ExploreScreen(onLab = { tab = 1 }, onTheory = { tab = 2 })
+                    1 -> LabScreen(selected, { selected = it }, gravity, { gravity = it }, mass, { mass = it }, speed, { speed = it }, running, { running = it })
+                    2 -> TheoryScreen()
+                    else -> NotesScreen()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ExploreScreen(onLab: () -> Unit, onTheory: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Text("Understand the
+unobservable.", fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Spacer(Modifier.height(10.dp))
+        Text("Build experiments, bend parameters, and explore where established physics meets open questions.", color = Muted, fontSize = 14.sp, lineHeight = 21.sp)
+        Spacer(Modifier.height(20.dp))
+        Box(Modifier.fillMaxWidth().height(190.dp).background(Brush.linearGradient(listOf(Color(0xFF153B52), Color(0xFF18233F), Color(0xFF251D43))), RoundedCornerShape(24.dp))) {
+            Canvas(Modifier.fillMaxSize()) {
+                val c = Offset(size.width * .72f, size.height * .48f)
+                for (i in 1..5) drawCircle(Cyan.copy(alpha = .10f), size.minDimension * i * .105f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                drawCircle(Color(0xFFFFD58A), 19.dp.toPx(), c)
+                drawCircle(Cyan, 4.dp.toPx(), Offset(size.width*.28f,size.height*.25f))
+                drawCircle(Mint, 3.dp.toPx(), Offset(size.width*.43f,size.height*.78f))
+                drawCircle(Color.White.copy(alpha=.8f), 2.dp.toPx(), Offset(size.width*.12f,size.height*.62f))
+            }
+            Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
+                Text("THE EXPERIMENTAL PLAYGROUND", color = Cyan, fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                Text("Reality is a model.
+Start testing it.", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp)
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+        SectionTitle("START EXPLORING", "Choose a dimension")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FeatureTile("2D LAB", "Motion & fields", Icons.Default.Science, Modifier.weight(1f), onLab)
+            FeatureTile("THEORY SPACE", "Open hypotheses", Icons.Default.AllInclusive, Modifier.weight(1f), onTheory)
+        }
+        Spacer(Modifier.height(20.dp))
+        SectionTitle("CURATED EXPERIMENTS", "From tangible to theoretical")
+        ExperimentCard("01", "Atomic structure", "Explore probability clouds and energy levels", "QUANTUM")
+        ExperimentCard("02", "Gravity playground", "Change mass and gravitational acceleration", "CLASSICAL")
+        ExperimentCard("03", "Double-slit model", "See how interference patterns emerge", "QUANTUM")
+        ExperimentCard("04", "Multiverse explorer", "Compare branching-universe toy models", "SPECULATIVE")
+        Spacer(Modifier.height(18.dp))
+        Text("Models are educational approximations. A simulation is not evidence that a hypothesis is true.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+fun LabScreen(selected: String, onSelect: (String)->Unit, gravity: Float, setGravity:(Float)->Unit, mass:Float,setMass:(Float)->Unit,speed:Float,setSpeed:(Float)->Unit,running:Boolean,setRunning:(Boolean)->Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Text("Experiment lab", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Change variables. Observe the model.", color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Gravity","Atom","Double slit","Multiverse").forEach { item ->
+                FilterChip(selected == item, { onSelect(item) }, label = { Text(item) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFF1C4655), selectedLabelColor = Cyan))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) { Text(selected.uppercase(), color = Cyan, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("LIVE MODEL", color = Mint, fontSize = 9.sp) }
+                Spacer(Modifier.height(8.dp))
+                SimulationCanvas(selected, gravity, mass, speed, running, Modifier.fillMaxWidth().height(220.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (running) "Simulation running" else "Simulation paused", color = Muted, fontSize = 11.sp)
+                    TextButton(onClick = { setRunning(!running) }) { Icon(if(running) Icons.Default.Pause else Icons.Default.PlayArrow, null); Text(if(running) "Pause" else "Resume") }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        when(selected) {
+            "Gravity" -> {
+                ParameterSlider("Gravitational acceleration", gravity, 0f, 25f, "m/s²", setGravity)
+                ParameterSlider("Test mass", mass, 0.5f, 20f, "kg", setMass)
+                ParameterSlider("Initial velocity", speed, 0f, 15f, "m/s", setSpeed)
+                val force = mass * gravity
+                MetricRow("Weight force", "%.2f N".format(force), "F = m × g")
+                MetricRow("Free-fall distance after 2 s", "%.2f m".format(.5f*gravity*4f), "s = ½gt²")
+            }
+            "Atom" -> { MetricRow("Representation", "Probability cloud", "Illustrative orbital model"); MetricRow("Core concept", "Quantized energy", "Energy levels are discrete") }
+            "Double slit" -> { MetricRow("Pattern", "Interference", "Wave amplitude model"); MetricRow("Interpretation", "Probability", "Not a which-path detector") }
+            else -> { MetricRow("Scenario", "Branching model", "Hypothetical visualization"); MetricRow("Evidence status", "Unconfirmed", "No direct multiverse observation") }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("MODEL NOTES", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text("This is a simplified learning model, not a precision research instrument. Change one parameter at a time and compare the predicted outcomes.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+@Composable
+fun SimulationCanvas(type:String,g:Float,m:Float,v:Float,running:Boolean,modifier:Modifier=Modifier) {
+    Canvas(modifier.background(Color(0xFF0A1422), RoundedCornerShape(16.dp))) {
+        val w=size.width; val h=size.height
+        for(i in 0..8) for(j in 0..5) drawCircle(Color(0xFF26384C),1.2.dp.toPx(),Offset(w*i/8f,h*j/5f))
+        when(type) {
+            "Gravity" -> {
+                val cx=w*.5f; val cy=h*.48f
+                for(i in 1..4) drawCircle(Cyan.copy(alpha=.12f),i*28.dp.toPx(),Offset(cx,cy),style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                drawCircle(Color(0xFFFFD58A),18.dp.toPx(),Offset(cx,cy))
+                val phase=if(running) System.currentTimeMillis()%5000/5000f else .25f
+                val angle=phase*2*PI.toFloat()
+                drawCircle(Mint,7.dp.toPx(),Offset(cx+cos(angle)*105.dp.toPx(),cy+sin(angle)*65.dp.toPx()))
+                drawLine(Cyan,Offset(w*.12f,h*.82f),Offset(w*.88f,h*.82f),2.dp.toPx())
+                drawLine(Color.White.copy(alpha=.5f),Offset(w*.15f,h*.82f),Offset(w*.15f,h*.28f),1.dp.toPx())
+            }
+            "Atom" -> {
+                val c=Offset(w/2,h/2)
+                drawCircle(Color(0xFFFFD58A),9.dp.toPx(),c)
+                for(i in 0..2) {
+                    rotate(i*60f,c) { drawOval(Cyan.copy(alpha=.55f),topLeft=Offset(c.x-105.dp.toPx(),c.y-35.dp.toPx()),size=androidx.compose.ui.geometry.Size(210.dp.toPx(),70.dp.toPx()),style=androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx())) }
+                }
+                for(i in 0..34) { val a=i*2.399f; val r=(18+(i%9)*8).dp.toPx(); drawCircle(Mint.copy(alpha=.35f),2.dp.toPx(),Offset(c.x+cos(a)*r,c.y+sin(a)*r*.55f)) }
+            }
+            "Double slit" -> {
+                val x=w*.38f
+                drawLine(Muted,Offset(x,h*.18f),Offset(x,h*.44f),8.dp.toPx()); drawLine(Muted,Offset(x,h*.56f),Offset(x,h*.82f),8.dp.toPx())
+                for(i in 0..5) drawCircle(Cyan.copy(alpha=.35f), (28+i*18).dp.toPx(),Offset(w*.75f,h*.5f),style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                for(i in 0..50) { val yy=(i/50f)*h; val intensity=(.5f+.5f*cos((yy-h*.5f)/h*45)).pow(2); drawLine(Mint.copy(alpha=intensity*.8f),Offset(w*.82f,yy),Offset(w*.82f+intensity*25,yy),2.dp.toPx()) }
+            }
+            else -> {
+                val c=Offset(w*.5f,h*.5f)
+                drawCircle(Cyan,8.dp.toPx(),c)
+                for(i in 0..5) {
+                    val a=i*PI.toFloat()/3f
+                    val p=Offset(c.x+cos(a)*w*.28f,c.y+sin(a)*h*.28f)
+                    drawLine(Cyan.copy(alpha=.5f),c,p,1.5.dp.toPx())
+                    drawCircle(if(i%2==0) Mint else Color(0xFFFFD58A),10.dp.toPx(),p)
+                    drawCircle(Cyan.copy(alpha=.18f),22.dp.toPx(),p,style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TheoryScreen() {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Text("Theory space", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Explore ideas at the edge of current knowledge.", color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(16.dp))
+        TheoryCard("MULTIVERSE", "Infinite universes", "A speculative possibility in some cosmological and inflationary frameworks. The idea of infinitely many universes is not experimentally established.", "SPECULATIVE")
+        TheoryCard("QUANTUM", "Many-worlds interpretation", "An interpretation of quantum mechanics in which the universal wavefunction evolves without collapse. Its interpretation and testability remain debated.", "INTERPRETATION")
+        TheoryCard("COSMOLOGY", "Cosmic inflation", "A period of extremely rapid expansion proposed to explain large-scale properties of the observable universe. Several models remain under study.", "RESEARCH AREA")
+        TheoryCard("GRAVITY", "Quantum gravity", "Research seeks a consistent description of gravity at quantum scales. String theory and loop quantum gravity are prominent approaches.", "OPEN PROBLEM")
+        TheoryCard("PARTICLES", "Standard Model limits", "The Standard Model describes known elementary particles and three interactions, but does not include a quantum theory of gravity or explain dark matter.", "ESTABLISHED + GAPS")
+        TheoryCard("SPACETIME", "Wormholes", "Mathematical solutions in general relativity can contain bridge-like geometries. Traversable wormholes remain hypothetical.", "THEORETICAL")
+        Spacer(Modifier.height(12.dp))
+        Text("Infinite multiverse is a model category here, not a claim that infinite universes have been observed.", color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+fun NotesScreen() {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Text("Research notebook", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("A place for questions, variables, and observations.", color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(16.dp))
+        var question by remember { mutableStateOf("") }
+        var observation by remember { mutableStateOf("") }
+        OutlinedTextField(question,{question=it},label={Text("Research question")},modifier=Modifier.fillMaxWidth(),colors=fieldColors())
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(observation,{observation=it},label={Text("Observation / hypothesis")},modifier=Modifier.fillMaxWidth().height(150.dp),colors=fieldColors())
+        Spacer(Modifier.height(10.dp))
+        Text("Notes stay on this screen for this session in the first version.", color=Muted, fontSize=11.sp)
+        Spacer(Modifier.height(16.dp))
+        Text("SCIENTIFIC METHOD", color=Cyan, fontSize=10.sp, fontWeight=FontWeight.Bold)
+        listOf("1. Ask a focused question","2. State a testable hypothesis","3. Change one variable","4. Record the result","5. Compare with the model").forEach { Text(it,color=Color.White,fontSize=13.sp,modifier=Modifier.padding(vertical=6.dp)) }
+    }
+}
+
+@Composable
+fun fieldColors() = OutlinedTextFieldDefaults.colors(focusedBorderColor=Cyan, unfocusedBorderColor=Line, focusedLabelColor=Cyan, unfocusedLabelColor=Muted, focusedTextColor=Color.White, unfocusedTextColor=Color.White)
+
+@Composable
+fun SectionTitle(kicker:String,title:String) { Column { Text(kicker,color=Cyan,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.4.sp); Text(title,color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold) }; Spacer(Modifier.height(10.dp)) }
+
+@Composable
+fun FeatureTile(title:String,subtitle:String,icon:androidx.compose.ui.graphics.vector.ImageVector,modifier:Modifier,onClick:()->Unit) {
+    Surface(modifier.clickable(onClick=onClick),color=Panel,shape=RoundedCornerShape(18.dp)) { Column(Modifier.padding(14.dp)) { Icon(icon,null,tint=Cyan,modifier=Modifier.size(24.dp)); Spacer(Modifier.height(12.dp)); Text(title,color=Color.White,fontWeight=FontWeight.Bold,fontSize=12.sp); Text(subtitle,color=Muted,fontSize=10.sp) } }
+}
+
+@Composable
+fun ExperimentCard(number:String,title:String,description:String,tag:String) {
+    Surface(color=Panel,shape=RoundedCornerShape(15.dp),modifier=Modifier.fillMaxWidth().padding(bottom=8.dp)) {
+        Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically) {
+            Text(number,color=Cyan,fontSize=13.sp,fontWeight=FontWeight.Bold)
+            Spacer(Modifier.width(13.dp))
+            Column(Modifier.weight(1f)) { Text(title,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=13.sp); Text(description,color=Muted,fontSize=10.sp) }
+            Text(tag,color=Mint,fontSize=8.sp,fontWeight=FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+fun TheoryCard(tag:String,title:String,description:String,status:String) {
+    Surface(color=Panel,shape=RoundedCornerShape(17.dp),modifier=Modifier.fillMaxWidth().padding(bottom=10.dp)) {
+        Column(Modifier.padding(15.dp)) {
+            Row(verticalAlignment=Alignment.CenterVertically) { Text(tag,color=Cyan,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp); Spacer(Modifier.weight(1f)); Text(status,color=Mint,fontSize=8.sp,fontWeight=FontWeight.Bold) }
+            Spacer(Modifier.height(7.dp)); Text(title,color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold)
+            Spacer(Modifier.height(5.dp)); Text(description,color=Muted,fontSize=12.sp,lineHeight=18.sp)
+        }
+    }
+}
+
+@Composable
+fun ParameterSlider(label:String,value:Float,min:Float,max:Float,unit:String,onChange:(Float)->Unit) {
+    Column(Modifier.padding(vertical=5.dp)) {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(label,color=Color.White,fontSize=12.sp); Text("%.1f %s".format(value,unit),color=Cyan,fontSize=12.sp,fontWeight=FontWeight.Bold) }
+        Slider(value,onChange,valueRange=min..max,colors=SliderDefaults.colors(thumbColor=Cyan,activeTrackColor=Cyan,inactiveTrackColor=Line))
+    }
+}
+
+@Composable
+fun MetricRow(label:String,value:String,formula:String) {
+    Surface(color=Panel,shape=RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth().padding(vertical=4.dp)) {
+        Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(label,color=Muted,fontSize=10.sp); Text(formula,color=Muted,fontSize=9.sp) }; Text(value,color=Mint,fontSize=14.sp,fontWeight=FontWeight.Bold) }
+    }
+}
