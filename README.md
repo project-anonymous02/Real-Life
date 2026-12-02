@@ -55,7 +55,7 @@ NASA model files are loaded from NASA-hosted HTTPS URLs when the NASA Models sce
 
 ## Physics and scientific limits
 
-The engine uses SI units and idealized equations. Projectile motion assumes no air resistance and equal launch/landing heights. Pendulum period uses the small-angle approximation. Gravitational-field and escape-velocity calculations assume spherical, non-rotating bodies and Newtonian gravity. Orbit mode assumes a Newtonian circular two-body system with a negligible-mass orbiting body. Expansion mode is a homogeneous comoving-grid analogy only; it does not solve the Friedmann equations or represent measured cosmological parameters. Multiverse concepts are kept in a separate theory section: eternal inflation, many-worlds, and brane-world scenarios are distinct hypotheses/frameworks, not observed objects with known locations. The 3D solar-system view uses compressed, non-uniform display scales and circular Newtonian orbits. Gravity-field lines are qualitative direction markers, not calibrated field-line density. The atomic view is a Bohr-style teaching diagram, not a quantum orbital calculation. Double-slit mode uses a Fraunhofer wave-optics approximation with a finite-width slit envelope. NASA 3D meshes are visualization assets, not live sensor data. Simulations are educational approximations, not evidence that a hypothesis is true or precision research instruments.
+The engine uses SI units and idealized equations. Projectile motion assumes no air resistance and equal launch/landing heights. Pendulum period uses the small-angle approximation. Gravitational-field and escape-velocity calculations assume spherical, non-rotating bodies and Newtonian gravity. Orbit mode assumes a Newtonian circular two-body system with a negligible-mass orbiting body. Expansion mode is a homogeneous comoving-grid analogy only; it does not solve the Friedmann equations or represent measured cosmological parameters. Multiverse concepts are kept in a separate theory section: eternal inflation, many-worlds, and brane-world scenarios are distinct hypotheses/frameworks, not observed objects with known locations. The 3D solar-system view uses monthly NASA/JPL Horizons DE441 osculating elements with interpolated Keplerian positions; its display scales are compressed and are not distance-accurate. Gravity-field lines are qualitative direction markers, not calibrated field-line density. The atomic view is a Bohr-style teaching diagram, not a quantum orbital calculation. Double-slit mode uses a Fraunhofer wave-optics approximation with a finite-width slit envelope. NASA 3D meshes are visualization assets, not live sensor data. Simulations are educational approximations, not evidence that a hypothesis is true or precision research instruments.
 
 ## Build
 
@@ -67,3 +67,24 @@ gradle :app:assembleDebug
 ```
 
 Every push to `main`, pull request, and manual workflow dispatch runs unit tests before assembling the debug APK. Download the APK from the GitHub Actions workflow's Artifacts section.
+
+## Solar System ephemeris and rendering
+
+The Solar System 3D scene uses actual NASA/JPL Horizons DE441 osculating elements for the eight planets, referenced to the J2000 ecliptic plane and centred on the Sun (Horizons centre 10). Targets are Mercury 199, Venus 299, Earth 399, Mars 499, Jupiter 599, Saturn 699, Uranus 799 and Neptune 899.
+
+- Source: NASA/JPL Horizons (https://ssd.jpl.nasa.gov/horizons/), ephemeris type ELEMENTS, AU/day units.
+- Offline dataset: 277 monthly samples per planet (2,216 rows total), from 2026-12-02 through 2049-12-02 TDB.
+- Stored fields: Julian date (TDB), semi-major axis, eccentricity, inclination, ascending node, argument of periapsis, mean anomaly and mean motion.
+- The element-to-position conversion was cross-checked against JPL Horizons state vectors for all eight planets at the initial sample epoch (maximum discrepancy approximately 3.1e-14 AU). Between monthly epochs, the app interpolates the elements and solves Kepler's equation. Intermediate positions are an interpolation model, not a direct DE441 integration or a full N-body simulation.
+- Planet markers update from interpolated elements each render frame. Orbit-line geometry is refreshed once per simulated year to avoid repeated mesh rebuilds.
+- The display applies a uniform logarithmic scale to each orbit. It preserves each orbit's eccentricity and orientation, but does not preserve the real distance ratios between different planets. Planet radii are enlarged.
+- Data asset: app/src/main/assets/ephemeris/solar_system_de441.csv.gz (136,510 bytes; SHA-256 b35e5098898289dfd4e5ad6ecb88e0d24d3afed6d086d1f10daff93da13d9e37).
+
+Solar System and Bohr-style electron motion update Filament node transforms from SceneView 4.18.0 per-node frame callbacks. The frame clock no longer writes Compose state every rendered frame; UI readouts update at a lower cadence while 3D transforms remain frame-driven. Orbit paths and materials are remembered rather than rebuilt for every animation tick.
+
+
+### Rendering-performance scope
+
+Solar System and Bohr-style electron animation no longer write Compose state every rendered frame. Filament node transforms are updated through SceneView node frame callbacks; the selected-planet readout updates at 2 Hz and the elapsed-time readout at 4 Hz. Solar System orbit-line geometry is rebuilt once per simulated year, not every frame. The ephemeris asset is parsed on Dispatchers.IO.
+
+SceneView 4.18.0 still runs its internal frame loop continuously while the scene is visible. The pause guard skips planet ephemeris calculations and transform writes, but does not claim to suspend Filament rendering. The balanced default rendering quality is retained; the Performance preset was not applied because it disables shadows, ambient occlusion and bloom. On-demand frame scheduling would require a separately tested SceneView upgrade.

@@ -9,9 +9,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
@@ -31,20 +31,21 @@ import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
-private data class PlanetSpec(val name:String,val orbitAu:Double,val periodDays:Double,val visualRadius:Float,val color:Color,val summary:String)
+private data class PlanetSpec(val name:String,val visualRadius:Float,val color:Color,val summary:String)
 private val planets = listOf(
- PlanetSpec("Mercury",.387,87.969,.045f,Color(0xFF9A9690),"Smallest planet; a short 88-day orbit."),
- PlanetSpec("Venus",.723,224.701,.065f,Color(0xFFE5B978),"Dense atmosphere and extreme surface temperatures."),
- PlanetSpec("Earth",1.0,365.256,.068f,Color(0xFF4C9FE8),"Our home planet; one astronomical unit from the Sun."),
- PlanetSpec("Mars",1.524,686.980,.055f,Color(0xFFCF765B),"A cold rocky planet with a thin carbon-dioxide atmosphere."),
- PlanetSpec("Jupiter",5.203,4332.59,.145f,Color(0xFFD8B18A),"The largest planet; a gas giant with many moons."),
- PlanetSpec("Saturn",9.537,10759.2,.125f,Color(0xFFE8D39B),"A gas giant surrounded by a broad ring system."),
- PlanetSpec("Uranus",19.191,30688.5,.095f,Color(0xFF8ED8D8),"An ice giant with an unusually tilted rotation axis."),
- PlanetSpec("Neptune",30.07,60182.0,.092f,Color(0xFF527FE5),"A distant ice giant with very fast winds.")
+ PlanetSpec("Mercury",.045f,Color(0xFF9A9690),"Smallest planet; a short 88-day orbit."),
+ PlanetSpec("Venus",.065f,Color(0xFFE5B978),"Dense atmosphere and extreme surface temperatures."),
+ PlanetSpec("Earth",.068f,Color(0xFF4C9FE8),"Our home planet; geocentric position from JPL Horizons."),
+ PlanetSpec("Mars",.055f,Color(0xFFCF765B),"A cold rocky planet with a thin carbon-dioxide atmosphere."),
+ PlanetSpec("Jupiter",.145f,Color(0xFFD8B18A),"The largest planet; a gas giant with many moons."),
+ PlanetSpec("Saturn",.125f,Color(0xFFE8D39B),"A gas giant surrounded by a broad ring system."),
+ PlanetSpec("Uranus",.095f,Color(0xFF8ED8D8),"An ice giant with an unusually tilted rotation axis."),
+ PlanetSpec("Neptune",.092f,Color(0xFF527FE5),"A distant ice giant with very fast winds.")
 )
-private const val AU_METERS=149_597_870_700.0
-private const val SOLAR_MASS_KG=1.98847e30
 
 @Composable
 fun Scientific3DScreen() {
@@ -74,30 +75,44 @@ fun Scientific3DScreen() {
 
 @Composable
 private fun SolarSystem3DPanel() {
- var selectedPlanet by remember { mutableStateOf("Earth") }
- var running by remember { mutableStateOf(true) }
- var speedDaysPerSecond by remember { mutableFloatStateOf(20f) }
- var elapsedDays by remember { mutableFloatStateOf(0f) }
- val selected=planets.first { it.name==selectedPlanet }
- LaunchedEffect(running,speedDaysPerSecond) {
-  var previous=0L
-  while(running) {
-   withFrameNanos { frame ->
-    if(previous!=0L) elapsedDays=(elapsedDays+(frame-previous)/1_000_000_000f*speedDaysPerSecond)%36525f
-    previous=frame
+ val context=LocalContext.current
+ val ephemerisResult by produceState<Result<SolarSystemEphemeris>?>(initialValue=null,context) {
+  value=withContext(Dispatchers.IO) {
+   runCatching {
+    context.assets.open(SolarSystemEphemeris.ASSET_PATH).use { SolarSystemEphemeris.load(it) }
    }
   }
  }
+ val loadedEphemeris=ephemerisResult
+ if(loadedEphemeris==null) {
+  CircularProgressIndicator(color=Cyan,modifier=Modifier.size(24.dp))
+  return
+ }
+ if(loadedEphemeris.isFailure) {
+  Text("JPL Horizons ephemeris could not be loaded. The Solar System scene is unavailable until the data asset is repaired.",color=Color(0xFFFF8A80),fontSize=12.sp)
+  return
+ }
+ val ephemeris=loadedEphemeris.getOrThrow()
+ var selectedPlanet by remember { mutableStateOf("Earth") }
+ var running by remember { mutableStateOf(true) }
+ var speedDaysPerSecond by remember { mutableFloatStateOf(20f) }
+ val animation=remember(ephemeris) { SolarSystemAnimationController(ephemeris.maxJulianDate) }
+ SideEffect {
+  animation.setRunning(running)
+  animation.setSpeed(speedDaysPerSecond.toDouble())
+ }
+
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
   Text("SOLAR SYSTEM • 3D",color=Cyan,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
-  Text("Explore all eight planets in a live Newtonian orbital model.",color=Muted,fontSize=12.sp)
+  Text("NASA/JPL Horizons DE441 • osculating elements • J2000 ecliptic",color=Muted,fontSize=12.sp)
+  Text("Data range: 2026-12-02 to 2049-12-02 TDB",color=Muted,fontSize=10.sp)
   Spacer(Modifier.height(10.dp))
-  SolarSystemScene(elapsedDays)
+  SolarSystemScene(animation,ephemeris,running)
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-   Text("Simulation time: %.1f days".format(elapsedDays),color=Muted,fontSize=11.sp)
+   SolarSystemTimeReadout(animation,running)
    Row(verticalAlignment=Alignment.CenterVertically) {
     TextButton(onClick={running=!running}) { Text(if(running)"Pause" else "Resume",color=Cyan) }
-    TextButton(onClick={elapsedDays=0f;running=false}) { Text("Reset",color=Muted) }
+    TextButton(onClick={animation.reset();running=false}) { Text("Reset",color=Muted) }
    }
   }
   Slider(value=speedDaysPerSecond,onValueChange={speedDaysPerSecond=it},valueRange=1f..120f,colors=SliderDefaults.colors(thumbColor=Cyan,activeTrackColor=Cyan,inactiveTrackColor=Line))
@@ -108,44 +123,126 @@ private fun SolarSystem3DPanel() {
    planets.forEach { p -> FilterChip(selected=selectedPlanet==p.name,onClick={selectedPlanet=p.name},label={Text(p.name)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF1C4655),selectedLabelColor=Cyan)) }
   }
   Spacer(Modifier.height(8.dp))
-  Surface(color=Panel,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
-   Column(Modifier.padding(13.dp)) {
-    Text(selected.name,color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
-    Text(selected.summary,color=Muted,fontSize=11.sp,lineHeight=16.sp)
-    Spacer(Modifier.height(9.dp))
-    MetricRow("Mean orbital radius","%.3f AU".format(selected.orbitAu),"Distance from the Sun's center")
-    MetricRow("Circular orbital speed","%.2f km/s".format(PhysicsEngine.circularOrbitSpeed(SOLAR_MASS_KG,selected.orbitAu*AU_METERS)/1000.0),"v = √(GM/r)")
-    MetricRow("Orbital period","%.1f days".format(PhysicsEngine.circularOrbitPeriod(SOLAR_MASS_KG,selected.orbitAu*AU_METERS)/86400.0),"T = 2π√(r³/GM)")
-   }
-  }
+  SelectedPlanetEphemeris(planets.first { it.name==selectedPlanet },animation,running,ephemeris)
   Spacer(Modifier.height(10.dp))
-  Text("Scale note: orbital distances and planet sizes are compressed independently so the full system fits on a phone screen. Circular orbits and a fixed Sun are educational approximations; real planetary orbits are elliptical and mutually perturbed.",color=Muted,fontSize=10.sp,lineHeight=15.sp)
+  Text("Scientific limits: positions use monthly Sun-centred JPL Horizons DE441 osculating elements in the J2000 ecliptic frame. The app interpolates the sampled orbital elements and solves Kepler's equation; the element-to-position conversion was cross-checked against Horizons state vectors for all eight planets at the initial sample epoch, while dates between samples are interpolated approximations rather than a live DE441 integration. Orbit outlines refresh once per simulated year; planet markers update every render frame. For phone readability, each orbit's semi-major axis is logarithmically compressed with a uniform scale, preserving its eccentricity and orientation but not the real distance ratios between planets. Planet sizes are enlarged and are not to scale.",color=Muted,fontSize=10.sp,lineHeight=15.sp)
   Spacer(Modifier.height(18.dp))
  }
 }
 
 @Composable
-private fun SolarSystemScene(elapsedDays:Float) {
+private fun SolarSystemTimeReadout(animation:SolarSystemAnimationController,running:Boolean) {
+ var elapsedDays by remember(animation) { mutableFloatStateOf(animation.elapsedDays().toFloat()) }
+ LaunchedEffect(animation,running) {
+  if(running) while(true) {
+   delay(250)
+   elapsedDays=animation.elapsedDays().toFloat()
+   if(animation.isAtEnd()) break
+  } else {
+   elapsedDays=animation.elapsedDays().toFloat()
+  }
+ }
+ Text(
+   if(animation.isAtEnd()) "JPL data limit reached" else "Simulated: +%.1f days".format(elapsedDays),
+   color=Muted,fontSize=11.sp
+  )
+}
+
+@Composable
+private fun SelectedPlanetEphemeris(
+ planet:PlanetSpec,
+ animation:SolarSystemAnimationController,
+ running:Boolean,
+ ephemeris:SolarSystemEphemeris
+) {
+ var elapsedDays by remember(animation,planet.name) { mutableFloatStateOf(animation.elapsedDays().toFloat()) }
+ LaunchedEffect(animation,planet.name,running) {
+  if(running) while(true) {
+   delay(500)
+   elapsedDays=animation.elapsedDays().toFloat()
+   if(animation.isAtEnd()) break
+  } else {
+   elapsedDays=animation.elapsedDays().toFloat()
+  }
+ }
+ val julianDate=SolarSystemEphemeris.EPOCH_JULIAN_DATE+elapsedDays.toDouble()
+ val elements=ephemeris.elementsAt(planet.name,julianDate)
+ val position=ephemeris.positionAt(elements)
+ Surface(color=Panel,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
+  Column(Modifier.padding(13.dp)) {
+   Text(planet.name,color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
+   Text(planet.summary,color=Muted,fontSize=11.sp,lineHeight=16.sp)
+   Spacer(Modifier.height(9.dp))
+   MetricRow("Semi-major axis","%.6f AU".format(elements.semiMajorAxisAu),"JPL Horizons DE441")
+   MetricRow("Eccentricity","%.6f".format(elements.eccentricity),"Osculating element")
+   MetricRow("Orbital inclination","%.4f°".format(elements.inclinationDeg),"J2000 ecliptic")
+   MetricRow("Current heliocentric distance","%.6f AU".format(position.distanceAu),"Interpolated DE441 elements")
+   MetricRow("Orbital period","%.2f days".format(ephemeris.orbitalPeriodDays(elements)),"From Horizons mean motion")
+  }
+ }
+}
+
+private fun SolarSystemEphemeris.HeliocentricPosition.toScenePosition():Position =
+ Position(xAu.toFloat(),zAu.toFloat(),yAu.toFloat())
+
+@Composable
+private fun SolarSystemScene(
+ animation:SolarSystemAnimationController,
+ ephemeris:SolarSystemEphemeris,
+ running:Boolean
+) {
  val engine=rememberEngine()
  val modelLoader=io.github.sceneview.rememberModelLoader(engine)
  val materialLoader=rememberMaterialLoader(engine)
  val sunMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFFFC76B)) }
  val orbitMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF42627D)) }
  val planetMaterials=remember(materialLoader) { planets.associate { it.name to materialLoader.createColorInstance(it.color) } }
- val orbitPaths=remember { planets.associate { p ->
-  val r=(.38f+ln(p.orbitAu.toFloat()+1f)*.56f).coerceAtLeast(.45f)
-  p.name to (0..96).map { i -> val a=i/96f*2f*PI.toFloat(); Position(cos(a)*r,0f,sin(a)*r) }
- } }
+ val displayScales=remember(ephemeris) {
+  planets.associate { p ->
+   val semiMajorAxis=ephemeris.elementsAt(p.name,SolarSystemEphemeris.EPOCH_JULIAN_DATE).semiMajorAxisAu
+   p.name to (ephemeris.displaySemiMajorAxis(semiMajorAxis)/semiMajorAxis)
+  }
+ }
+ var orbitEpochYear by remember(animation) { mutableIntStateOf(0) }
+ LaunchedEffect(animation,ephemeris,running) {
+  if(running) while(animation.isPlaybackRunning() && !animation.isAtEnd()) {
+   delay(500)
+   val nextYear=(animation.elapsedDays()/365.25).toInt()
+   if(nextYear!=orbitEpochYear) orbitEpochYear=nextYear
+  }
+ }
+ val orbitEpochDate=SolarSystemEphemeris.EPOCH_JULIAN_DATE+orbitEpochYear*365.25
+ val orbitPaths=remember(orbitEpochYear,ephemeris) {
+  planets.associate { p ->
+   p.name to ephemeris.orbitPathAt(p.name,orbitEpochDate)
+    .map { it.scaled(displayScales.getValue(p.name)).toScenePosition() }
+  }
+ }
  Box(Modifier.fillMaxWidth().height(340.dp).background(Color(0xFF050A12),RoundedCornerShape(18.dp))) {
   SceneView(modifier=Modifier.fillMaxSize(),engine=engine,modelLoader=modelLoader,materialLoader=materialLoader,
    cameraNode=rememberCameraNode(engine) { position=Position(0f,3.2f,6.8f) },
-   cameraManipulator=rememberCameraManipulator(),mainLightNode=rememberMainLightNode(engine) { intensity=100_000f }) {
+   cameraManipulator=rememberCameraManipulator(),mainLightNode=rememberMainLightNode(engine) { intensity=100_000f },
+   autoCenterContent=false) {
    SphereNode(radius=.28f,materialInstance=sunMaterial,stacks=32,slices=32)
    planets.forEach { p ->
-    val orbitRadius=(.38f+ln(p.orbitAu.toFloat()+1f)*.56f).coerceAtLeast(.45f)
     PathNode(points=orbitPaths.getValue(p.name),closed=true,materialInstance=orbitMaterial)
-    val angle=(elapsedDays/p.periodDays.toFloat()*2f*PI.toFloat())%(2f*PI.toFloat())
-    SphereNode(radius=p.visualRadius,materialInstance=planetMaterials.getValue(p.name),position=Position(cos(angle)*orbitRadius,0f,sin(angle)*orbitRadius),stacks=20,slices=20)
+    val scale=displayScales.getValue(p.name)
+    val initialPosition=ephemeris.positionAt(p.name,animation.julianDate()).scaled(scale).toScenePosition()
+    SphereNode(radius=p.visualRadius,materialInstance=planetMaterials.getValue(p.name),position=initialPosition,stacks=20,slices=20,apply={
+     val planetNode=this
+     var finalPositionApplied=false
+     onFrame = { frameTimeNanos ->
+      if(animation.isPlaybackRunning()) {
+       if(!animation.isAtEnd()) animation.advance(frameTimeNanos)
+       val atEnd=animation.isAtEnd()
+       if(!atEnd || !finalPositionApplied) {
+        // First planet callback advances the clock; all nodes use the same frame timestamp.
+        planetNode.position=ephemeris.positionAt(p.name,animation.julianDate()).scaled(scale).toScenePosition()
+        finalPositionApplied=atEnd
+       }
+      }
+     }
+    })
    }
   }
   Text("DRAG • ORBIT     PINCH • ZOOM",color=Color.White.copy(alpha=.75f),fontSize=9.sp,modifier=Modifier.align(Alignment.BottomCenter).padding(bottom=9.dp))
@@ -230,6 +327,22 @@ private fun Atom3DPanel() {
  }
 }
 
+private class AtomAnimationController {
+ var phase:Float=0f
+  private set
+ private var previousFrameNanos=0L
+
+ fun advance(frameTimeNanos:Long) {
+  val previous=previousFrameNanos
+  previousFrameNanos=frameTimeNanos
+  if(previous==0L || frameTimeNanos<=previous) return
+  val delta=(frameTimeNanos-previous)/1_000_000_000f
+  if(delta.isFinite() && delta in 0f..0.5f) {
+   phase=(phase+delta*(2f*PI.toFloat()/2.8f))%(2f*PI.toFloat())
+  }
+ }
+}
+
 @Composable
 private fun AtomScene(atom:AtomSpec) {
  val engine=rememberEngine()
@@ -239,14 +352,7 @@ private fun AtomScene(atom:AtomSpec) {
  val neutronMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF9AA9BA)) }
  val electronMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF54D9E8)) }
  val orbitMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF42627D)) }
- var phase by remember { mutableFloatStateOf(0f) }
- LaunchedEffect(Unit) {
-  var previous=0L
-  while(true) withFrameNanos { frame ->
-   if(previous!=0L) phase=(phase+(frame-previous)/2_800_000_000f)%(2f*PI.toFloat())
-   previous=frame
-  }
- }
+ val animation=remember(atom) { AtomAnimationController() }
  Box(Modifier.fillMaxWidth().height(320.dp).background(Color(0xFF050A12),RoundedCornerShape(18.dp))) {
   SceneView(modifier=Modifier.fillMaxSize(),engine=engine,modelLoader=modelLoader,materialLoader=materialLoader,
    cameraNode=rememberCameraNode(engine) { position=Position(0f,2.2f,4.8f) },
@@ -267,9 +373,15 @@ private fun AtomScene(atom:AtomSpec) {
     }
     PathNode(points=orbitPoints,closed=true,materialInstance=orbitMaterial)
     for(e in 0 until electronCount) {
-     val a=phase+e*(2f*PI.toFloat()/electronCount)
-     val pos=if(shellIndex==0) Position(cos(a)*radius,sin(a)*radius,0f) else Position(cos(a)*radius,0f,sin(a)*radius)
-     SphereNode(radius=.055f,materialInstance=electronMaterial,position=pos,stacks=14,slices=14)
+     val phaseOffset=e*(2f*PI.toFloat()/electronCount)
+     val initialPosition=if(shellIndex==0) Position(cos(phaseOffset)*radius,sin(phaseOffset)*radius,0f) else Position(cos(phaseOffset)*radius,0f,sin(phaseOffset)*radius)
+     SphereNode(radius=.055f,materialInstance=electronMaterial,position=initialPosition,stacks=14,slices=14,apply={
+      onFrame = { frameTimeNanos ->
+       if(shellIndex==0 && e==0) animation.advance(frameTimeNanos)
+       val angle=animation.phase+phaseOffset
+       position=if(shellIndex==0) Position(cos(angle)*radius,sin(angle)*radius,0f) else Position(cos(angle)*radius,0f,sin(angle)*radius)
+      }
+     })
     }
    }
   }
