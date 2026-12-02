@@ -1,23 +1,34 @@
 # Real Life
 
-An Android scientific sandbox for exploring physical experiments, hard-to-observe phenomena, and theoretical models.
+Real Life is an Android scientific sandbox for exploring physical experiments, hard-to-observe phenomena, and theoretical models.
 
-## Current MVP
-- Explore hub with curated experiments
-- Interactive gravity sandbox (mass, gravitational acceleration, initial velocity)
-- Educational visual models for atomic orbitals, double-slit interference, and branching-universe concepts
-- Theory library covering multiverse ideas, many-worlds, inflation, quantum gravity, wormholes, and Standard Model limitations
-- Research notebook screen
-- Dark, responsive Material 3 interface
+## Current foundation
 
-## Scientific scope
-Simulations are explicitly educational approximations. Speculative ideas such as infinite multiverse and traversable wormholes are presented as hypotheses or mathematical/theoretical concepts, not established observations. The app distinguishes measured physics, interpretations, open research problems, and speculation.
+- Jetpack Compose / Material 3 dark interface.
+- Gravity controls and educational visual models for atoms, double-slit interference, and branching-universe toy models.
+- Theory library distinguishing established physics, interpretations, open research problems, and speculation.
+- Research notebook prototype.
+- Deterministic physics calculation module with validation and unit tests.
+
+## Physics engine
+
+`PhysicsEngine` currently provides:
+- Weight and free-fall displacement.
+- Small-angle simple-pendulum period.
+- Idealized projectile motion.
+- Newtonian escape velocity.
+- Schwarzschild radius.
+- A clearly labelled combinatorial branching-tree toy model.
+
+The engine uses SI units. It rejects invalid physical inputs. It does not claim that a toy multiverse branching tree represents observed universes or that the simplified models are precision research instruments.
 
 ## Build
-Requires JDK 17 and Gradle 8.9:
+
+Requires JDK 17 and Gradle 8.9.
+
 ```bash
+gradle :app:testDebugUnitTest
 gradle :app:assembleDebug
 ```
-APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
-Every push to `main` and manual workflow dispatch runs the Android build. Download the APK from the GitHub Actions run's Artifacts section.
+Every push to `main`, pull request, and manual workflow dispatch runs unit tests before assembling the debug APK. Download the APK from the workflow's Artifacts section.
