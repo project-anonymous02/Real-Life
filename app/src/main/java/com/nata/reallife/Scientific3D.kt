@@ -123,7 +123,7 @@ private fun SolarSystemScene(elapsedDays:Float) {
  val modelLoader=io.github.sceneview.rememberModelLoader(engine)
  val materialLoader=rememberMaterialLoader(engine)
  val sunMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFFFC76B)) }
- val orbitMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF42627D),unlit=true) }
+ val orbitMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF42627D)) }
  val planetMaterials=remember(materialLoader) { planets.associate { it.name to materialLoader.createColorInstance(it.color) } }
  Box(Modifier.fillMaxWidth().height(340.dp).background(Color(0xFF050A12),RoundedCornerShape(18.dp))) {
   SceneView(modifier=Modifier.fillMaxSize(),engine=engine,modelLoader=modelLoader,materialLoader=materialLoader,
@@ -168,7 +168,7 @@ private fun GravityFieldScene(distanceEarthRadii:Float) {
  val modelLoader=io.github.sceneview.rememberModelLoader(engine)
  val materialLoader=rememberMaterialLoader(engine)
  val bodyMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFDAA66B)) }
- val fieldMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF54D9E8),unlit=true) }
+ val fieldMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF54D9E8)) }
  val probeMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF91E7C2)) }
  val probeDistance=(.72f+ln(distanceEarthRadii+.5f)*.78f).coerceIn(.8f,2.6f)
  Box(Modifier.fillMaxWidth().height(320.dp).background(Color(0xFF050A12),RoundedCornerShape(18.dp))) {
@@ -227,7 +227,7 @@ private fun AtomScene(atom:AtomSpec) {
  val protonMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFFF817B)) }
  val neutronMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF9AA9BA)) }
  val electronMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF54D9E8)) }
- val orbitMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF42627D),unlit=true) }
+ val orbitMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF42627D)) }
  var phase by remember { mutableFloatStateOf(0f) }
  LaunchedEffect(Unit) {
   var previous=0L
