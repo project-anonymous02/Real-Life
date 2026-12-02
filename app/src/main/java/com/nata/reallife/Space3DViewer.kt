@@ -116,15 +116,17 @@ fun NasaModelsScreen() {
 private fun NasaGlbScene(modelUrl: String) {
     val engine = rememberEngine()
     val modelLoader = rememberModelLoader(engine)
-    var retryToken by remember(modelUrl) { mutableIntStateOf(0) }
-    var loadTimedOut by remember(modelUrl, retryToken) { mutableStateOf(false) }
+    val retryState = remember(modelUrl) { mutableIntStateOf(0) }
+    val retryToken = retryState.intValue
+    val timeoutState = remember(modelUrl, retryToken) { mutableStateOf(false) }
+    val loadTimedOut = timeoutState.value
     val modelInstance = key(retryToken) { rememberModelInstance(modelLoader, modelUrl) }
     LaunchedEffect(modelUrl, retryToken, modelInstance) {
         if (modelInstance == null) {
             delay(25_000)
-            if (modelInstance == null) loadTimedOut = true
+            if (modelInstance == null) timeoutState.value = true
         } else {
-            loadTimedOut = false
+            timeoutState.value = false
         }
     }
 
@@ -146,7 +148,7 @@ private fun NasaGlbScene(modelUrl: String) {
                     color = Muted, fontSize = 12.sp
                 )
                 if (loadTimedOut) {
-                    TextButton(onClick = { loadTimedOut = false; retryToken++ }) {
+                    TextButton(onClick = { timeoutState.value = false; retryState.intValue++ }) {
                         Text("Coba lagi", color = Cyan)
                     }
                 } else {
