@@ -125,6 +125,10 @@ private fun SolarSystemScene(elapsedDays:Float) {
  val sunMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFFFC76B)) }
  val orbitMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF42627D)) }
  val planetMaterials=remember(materialLoader) { planets.associate { it.name to materialLoader.createColorInstance(it.color) } }
+ val orbitPaths=remember { planets.associate { p ->
+  val r=(.38f+ln(p.orbitAu.toFloat()+1f)*.56f).coerceAtLeast(.45f)
+  p.name to (0..96).map { i -> val a=i/96f*2f*PI.toFloat(); Position(cos(a)*r,0f,sin(a)*r) }
+ } }
  Box(Modifier.fillMaxWidth().height(340.dp).background(Color(0xFF050A12),RoundedCornerShape(18.dp))) {
   SceneView(modifier=Modifier.fillMaxSize(),engine=engine,modelLoader=modelLoader,materialLoader=materialLoader,
    cameraNode=rememberCameraNode(engine) { position=Position(0f,3.2f,6.8f) },
@@ -132,8 +136,7 @@ private fun SolarSystemScene(elapsedDays:Float) {
    SphereNode(radius=.28f,materialInstance=sunMaterial,stacks=32,slices=32)
    planets.forEach { p ->
     val orbitRadius=(.38f+ln(p.orbitAu.toFloat()+1f)*.56f).coerceAtLeast(.45f)
-    val orbitPoints=(0..96).map { i -> val a=i/96f*2f*PI.toFloat(); Position(cos(a)*orbitRadius,0f,sin(a)*orbitRadius) }
-    PathNode(points=orbitPoints,closed=true,materialInstance=orbitMaterial)
+    PathNode(points=orbitPaths.getValue(p.name),closed=true,materialInstance=orbitMaterial)
     val angle=(elapsedDays/p.periodDays.toFloat()*2f*PI.toFloat())%(2f*PI.toFloat())
     SphereNode(radius=p.visualRadius,materialInstance=planetMaterials.getValue(p.name),position=Position(cos(angle)*orbitRadius,0f,sin(angle)*orbitRadius),stacks=20,slices=20)
    }
@@ -151,7 +154,7 @@ private fun GravityField3DPanel() {
   Text("GRAVITY FIELD • 3D",color=Cyan,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
   Text("Inspect a radial gravitational field around a spherical body.",color=Muted,fontSize=12.sp)
   Spacer(Modifier.height(10.dp))
-  GravityFieldScene(distanceEarthRadii)
+  GravityFieldScene(massEarths, distanceEarthRadii)
   Spacer(Modifier.height(10.dp))
   ParameterSlider("Central mass",massEarths,.1f,10f,"Earth masses") { massEarths=it }
   ParameterSlider("Test-point distance",distanceEarthRadii,1f,10f,"Earth radii") { distanceEarthRadii=it }
@@ -163,7 +166,7 @@ private fun GravityField3DPanel() {
 }
 
 @Composable
-private fun GravityFieldScene(distanceEarthRadii:Float) {
+private fun GravityFieldScene(massEarths:Float, distanceEarthRadii:Float) {
  val engine=rememberEngine()
  val modelLoader=io.github.sceneview.rememberModelLoader(engine)
  val materialLoader=rememberMaterialLoader(engine)
@@ -171,19 +174,20 @@ private fun GravityFieldScene(distanceEarthRadii:Float) {
  val fieldMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF54D9E8)) }
  val probeMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF91E7C2)) }
  val probeDistance=(.72f+ln(distanceEarthRadii+.5f)*.78f).coerceIn(.8f,2.6f)
+ val bodyRadius=(.35f+ln(massEarths+.5f)*.05f).coerceIn(.32f,.48f)
  Box(Modifier.fillMaxWidth().height(320.dp).background(Color(0xFF050A12),RoundedCornerShape(18.dp))) {
   SceneView(modifier=Modifier.fillMaxSize(),engine=engine,modelLoader=modelLoader,materialLoader=materialLoader,
    cameraNode=rememberCameraNode(engine) { position=Position(0f,2.6f,5.8f) },
    cameraManipulator=rememberCameraManipulator(),mainLightNode=rememberMainLightNode(engine) { intensity=90_000f }) {
-   SphereNode(radius=.42f,materialInstance=bodyMaterial,stacks=32,slices=32)
+   SphereNode(radius=bodyRadius,materialInstance=bodyMaterial,stacks=32,slices=32)
    val count=24
    for(i in 0 until count) {
     val phi=acos(1.0-2.0*(i+.5)/count); val theta=PI*(1.0+sqrt(5.0))*i
     val x=sin(phi)*cos(theta); val y=cos(phi); val z=sin(phi)*sin(theta)
-    PathNode(points=listOf(Position((x*.47).toFloat(),(y*.47).toFloat(),(z*.47).toFloat()),Position((x*2.35).toFloat(),(y*2.35).toFloat(),(z*2.35).toFloat())),materialInstance=fieldMaterial)
+    PathNode(points=listOf(Position((x*(bodyRadius+.05f)).toFloat(),(y*(bodyRadius+.05f)).toFloat(),(z*(bodyRadius+.05f)).toFloat()),Position((x*2.35).toFloat(),(y*2.35).toFloat(),(z*2.35).toFloat())),materialInstance=fieldMaterial)
    }
    SphereNode(radius=.085f,materialInstance=probeMaterial,position=Position(probeDistance,0f,0f),stacks=16,slices=16)
-   PathNode(points=listOf(Position(.48f,0f,0f),Position(probeDistance,0f,0f)),materialInstance=probeMaterial)
+   PathNode(points=listOf(Position(bodyRadius+.06f,0f,0f),Position(probeDistance,0f,0f)),materialInstance=probeMaterial)
   }
   Text("FIELD LINES POINT TOWARD THE MASS",color=Color.White.copy(alpha=.75f),fontSize=9.sp,modifier=Modifier.align(Alignment.BottomCenter).padding(bottom=9.dp))
  }
@@ -265,3 +269,4 @@ private fun AtomScene(atom:AtomSpec) {
   Text("DRAG • ROTATE     PINCH • ZOOM",color=Color.White.copy(alpha=.75f),fontSize=9.sp,modifier=Modifier.align(Alignment.BottomCenter).padding(bottom=9.dp))
  }
 }
+
