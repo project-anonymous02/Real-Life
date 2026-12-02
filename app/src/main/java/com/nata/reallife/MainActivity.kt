@@ -198,11 +198,12 @@ fun LabScreen(selected: String, onSelect: (String)->Unit, gravity: Float, setGra
         Text("Change variables. Observe the model.", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(14.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Gravity","Atom","Double slit","Multiverse").forEach { item ->
+            listOf("Gravity","Atom","Double slit","Multiverse","Projectile","Pendulum","Gravity field","Escape velocity").forEach { item ->
                 FilterChip(selected == item, { onSelect(item) }, label = { Text(item) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFF1C4655), selectedLabelColor = Cyan))
             }
         }
         Spacer(Modifier.height(12.dp))
+        if (selected in listOf("Gravity", "Atom", "Double slit", "Multiverse")) {
         Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) { Text(selected.uppercase(), color = Cyan, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, fontSize = 11.sp); Spacer(Modifier.weight(1f)); Text("LIVE MODEL", color = Mint, fontSize = 9.sp) }
@@ -213,6 +214,7 @@ fun LabScreen(selected: String, onSelect: (String)->Unit, gravity: Float, setGra
                     TextButton(onClick = { setRunning(!running) }) { Icon(if(running) Icons.Default.Pause else Icons.Default.PlayArrow, null); Text(if(running) "Pause" else "Resume") }
                 }
             }
+        }
         }
         Spacer(Modifier.height(14.dp))
         when(selected) {
@@ -226,6 +228,10 @@ fun LabScreen(selected: String, onSelect: (String)->Unit, gravity: Float, setGra
             }
             "Atom" -> { MetricRow("Representation", "Probability cloud", "Illustrative orbital model"); MetricRow("Core concept", "Quantized energy", "Energy levels are discrete") }
             "Double slit" -> { MetricRow("Pattern", "Interference", "Wave amplitude model"); MetricRow("Interpretation", "Probability", "Not a which-path detector") }
+            "Projectile" -> ProjectilePlayground()
+            "Pendulum" -> PendulumPlayground()
+            "Gravity field" -> GravityFieldPlayground()
+            "Escape velocity" -> EscapeVelocityPlayground()
             else -> { MetricRow("Scenario", "Branching model", "Hypothetical visualization"); MetricRow("Evidence status", "Unconfirmed", "No direct multiverse observation") }
         }
         Spacer(Modifier.height(14.dp))
@@ -233,6 +239,107 @@ fun LabScreen(selected: String, onSelect: (String)->Unit, gravity: Float, setGra
         Text("This is a simplified learning model, not a precision research instrument. Change one parameter at a time and compare the predicted outcomes.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
         Spacer(Modifier.height(20.dp))
     }
+}
+
+@Composable
+private fun ProjectilePlayground() {
+    var speed by remember { mutableFloatStateOf(30f) }
+    var angle by remember { mutableFloatStateOf(45f) }
+    var gravity by remember { mutableFloatStateOf(PhysicsEngine.STANDARD_GRAVITY.toFloat()) }
+    val result = remember(speed, angle, gravity) {
+        PhysicsEngine.projectileSummary(speed.toDouble(), Math.toRadians(angle.toDouble()), gravity.toDouble())
+    }
+    Text("PROJECTILE MOTION", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    Text("Ideal launch and landing at equal height. Air resistance is omitted.", color = Muted, fontSize = 11.sp)
+    Spacer(Modifier.height(8.dp))
+    ProjectileTrajectory(speed, angle, gravity)
+    ParameterSlider("Initial speed", speed, 1f, 100f, "m/s") { speed = it }
+    ParameterSlider("Launch angle", angle, 1f, 89f, "°") { angle = it }
+    ParameterSlider("Gravity", gravity, 0.1f, 25f, "m/s²") { gravity = it }
+    MetricRow("Flight time", "%.2f s".format(result.flightTime), "t = 2v₀ sin(θ) / g")
+    MetricRow("Horizontal range", "%.2f m".format(result.range), "R = v₀² sin(2θ) / g")
+    MetricRow("Maximum height", "%.2f m".format(result.maxHeight), "H = v₀² sin²(θ) / 2g")
+}
+
+@Composable
+private fun ProjectileTrajectory(speed: Float, angle: Float, gravity: Float) {
+    val result = remember(speed, angle, gravity) {
+        PhysicsEngine.projectileSummary(speed.toDouble(), Math.toRadians(angle.toDouble()), gravity.toDouble())
+    }
+    Canvas(Modifier.fillMaxWidth().height(150.dp).background(Color(0xFF0A1422), RoundedCornerShape(14.dp))) {
+        val left = 14.dp.toPx(); val right = size.width - 14.dp.toPx()
+        val base = size.height - 18.dp.toPx(); val top = 14.dp.toPx()
+        drawLine(Muted.copy(alpha = .65f), Offset(left, base), Offset(right, base), 1.dp.toPx())
+        drawLine(Muted.copy(alpha = .35f), Offset(left, base), Offset(left, top), 1.dp.toPx())
+        val maxH = result.maxHeight.coerceAtLeast(0.01)
+        val maxR = result.range.coerceAtLeast(0.01)
+        val pts = (0..64).map { i ->
+            val t = result.flightTime * i / 64.0
+            val state = PhysicsEngine.projectileAt(t, speed.toDouble() * cos(Math.toRadians(angle.toDouble())), speed.toDouble() * sin(Math.toRadians(angle.toDouble())), gravity.toDouble())
+            Offset(left + ((right-left) * (state.x / maxR).toFloat()), base - ((base-top) * (state.y / maxH).toFloat()))
+        }
+        for (i in 0 until pts.lastIndex) drawLine(Cyan, pts[i], pts[i+1], 2.5.dp.toPx())
+        drawCircle(Mint, 4.dp.toPx(), pts.first())
+        drawCircle(Color(0xFFFFD58A), 4.dp.toPx(), pts.last())
+    }
+}
+
+@Composable
+private fun PendulumPlayground() {
+    var length by remember { mutableFloatStateOf(1f) }
+    var gravity by remember { mutableFloatStateOf(PhysicsEngine.STANDARD_GRAVITY.toFloat()) }
+    var angle by remember { mutableFloatStateOf(20f) }
+    val period = remember(length, gravity) { PhysicsEngine.pendulumPeriod(length.toDouble(), gravity.toDouble()) }
+    Text("SIMPLE PENDULUM", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    Text("Small-angle period approximation. Ideal string, point mass, no damping.", color = Muted, fontSize = 11.sp)
+    Spacer(Modifier.height(8.dp))
+    PendulumDiagram(length, angle)
+    ParameterSlider("String length", length, 0.1f, 10f, "m") { length = it }
+    ParameterSlider("Gravity", gravity, 0.1f, 25f, "m/s²") { gravity = it }
+    ParameterSlider("Displacement angle", angle, 1f, 45f, "°") { angle = it }
+    MetricRow("Period", "%.3f s".format(period), "T ≈ 2π√(L/g)")
+    MetricRow("Frequency", "%.3f Hz".format(1.0 / period), "f = 1/T")
+}
+
+@Composable
+private fun PendulumDiagram(length: Float, angle: Float) {
+    Canvas(Modifier.fillMaxWidth().height(150.dp).background(Color(0xFF0A1422), RoundedCornerShape(14.dp))) {
+        val pivot = Offset(size.width * .5f, 18.dp.toPx())
+        val rope = (length / 10f * 80f + 30f).dp.toPx()
+        val rad = Math.toRadians(angle.toDouble())
+        val bob = Offset(pivot.x + sin(rad).toFloat() * rope, pivot.y + cos(rad).toFloat() * rope)
+        drawCircle(Muted, 4.dp.toPx(), pivot)
+        drawLine(Cyan, pivot, bob, 2.dp.toPx())
+        drawCircle(Mint, 12.dp.toPx(), bob)
+        drawLine(Muted.copy(alpha=.35f), pivot, Offset(pivot.x, pivot.y + rope + 12.dp.toPx()), 1.dp.toPx())
+    }
+}
+
+@Composable
+private fun GravityFieldPlayground() {
+    var mass by remember { mutableFloatStateOf(5.972e24f) }
+    var distance by remember { mutableFloatStateOf(6.371e6f) }
+    val acceleration = remember(mass, distance) { PhysicsEngine.gravitationalAcceleration(mass.toDouble(), distance.toDouble()) }
+    Text("GRAVITATIONAL FIELD", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    Text("Newtonian field strength outside a spherical mass.", color = Muted, fontSize = 11.sp)
+    ParameterSlider("Central mass", mass / 1e24f, 0.1f, 20f, "×10²⁴ kg") { mass = it * 1e24f }
+    ParameterSlider("Distance from center", distance / 1e6f, 0.1f, 100f, "×10⁶ m") { distance = it * 1e6f }
+    MetricRow("Field acceleration", "%.4f m/s²".format(acceleration), "g(r) = GM/r²")
+    MetricRow("Relative to Earth g", "%.4f×".format(acceleration / PhysicsEngine.STANDARD_GRAVITY), "g / 9.80665")
+    Text("Distance is measured from the body's center, not from its surface.", color = Muted, fontSize = 10.sp)
+}
+
+@Composable
+private fun EscapeVelocityPlayground() {
+    var mass by remember { mutableFloatStateOf(5.972e24f) }
+    var radius by remember { mutableFloatStateOf(6.371e6f) }
+    val velocity = remember(mass, radius) { PhysicsEngine.escapeVelocity(mass.toDouble(), radius.toDouble()) }
+    Text("ESCAPE VELOCITY", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    Text("Ideal minimum speed from a spherical body's surface, ignoring atmosphere and rotation.", color = Muted, fontSize = 11.sp)
+    ParameterSlider("Body mass", mass / 1e24f, 0.1f, 20f, "×10²⁴ kg") { mass = it * 1e24f }
+    ParameterSlider("Body radius", radius / 1e6f, 0.1f, 100f, "×10⁶ m") { radius = it * 1e6f }
+    MetricRow("Escape velocity", "%.3f km/s".format(velocity / 1000.0), "vₑ = √(2GM/R)")
+    MetricRow("Schwarzschild radius", "%.6f m".format(PhysicsEngine.schwarzschildRadius(mass.toDouble())), "rₛ = 2GM/c²")
 }
 
 @Composable
