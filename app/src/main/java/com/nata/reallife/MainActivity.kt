@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,8 +50,18 @@ fun RealLifeApp() {
     var mass by remember { mutableFloatStateOf(5f) }
     var speed by remember { mutableFloatStateOf(3f) }
     var running by remember { mutableStateOf(true) }
-    var noteQuestion by remember { mutableStateOf("") }
-    var noteObservation by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val notebookPrefs = remember(context) {
+        context.getSharedPreferences("real_life_notebook", android.content.Context.MODE_PRIVATE)
+    }
+    var noteQuestion by remember { mutableStateOf(notebookPrefs.getString("question", "") ?: "") }
+    var noteObservation by remember { mutableStateOf(notebookPrefs.getString("observation", "") ?: "") }
+    LaunchedEffect(noteQuestion, noteObservation) {
+        notebookPrefs.edit()
+            .putString("question", noteQuestion)
+            .putString("observation", noteObservation)
+            .apply()
+    }
     MaterialTheme(colorScheme = darkColorScheme(background = Ink, surface = Panel, primary = Cyan, secondary = Mint)) {
         Scaffold(containerColor = Ink, bottomBar = {
             NavigationBar(containerColor = Panel, contentColor = Muted) {
@@ -247,7 +258,7 @@ fun NotesScreen(question: String, onQuestionChange: (String) -> Unit, observatio
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(observation,onObservationChange,label={Text("Observation / hypothesis")},modifier=Modifier.fillMaxWidth().height(150.dp),colors=fieldColors())
         Spacer(Modifier.height(10.dp))
-        Text("Your notes remain available while you move between tabs during this session.", color=Muted, fontSize=11.sp)
+        Text("Autosaved on this device. Your drafts remain available after closing and reopening the app.", color=Mint, fontSize=11.sp)
         Spacer(Modifier.height(16.dp))
         Text("SCIENTIFIC METHOD", color=Cyan, fontSize=10.sp, fontWeight=FontWeight.Bold)
         listOf("1. Ask a focused question","2. State a testable hypothesis","3. Change one variable","4. Record the result","5. Compare with the model").forEach { Text(it,color=Color.White,fontSize=13.sp,modifier=Modifier.padding(vertical=6.dp)) }

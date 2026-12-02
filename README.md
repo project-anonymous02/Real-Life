@@ -9,7 +9,7 @@ Real Life is an Android scientific sandbox for exploring physical experiments, h
 - Universe simulator with Newtonian circular-orbit controls and a separate visual expansion toy model.
 - Live parameter controls and derived orbital speed/period metrics.
 - Theory library distinguishing established physics, interpretations, open research problems, and speculation.
-- Research notebook prototype (drafts currently live for the app session).
+- Research notebook with automatic on-device draft persistence across app restarts.
 - Deterministic physics calculation module with input validation and unit tests.
 
 ## Physics and scientific limits
@@ -28,3 +28,8 @@ gradle :app:assembleDebug
 ```
 
 Every push to `main`, pull request, and manual workflow dispatch runs unit tests before assembling the debug APK. Download the APK from the workflow's Artifacts section.
+
+
+## Local data
+
+Notebook question and observation drafts are stored in the app's private SharedPreferences area on the device. They are not uploaded to a server and are removed if the app's data is cleared or the app is uninstalled.
