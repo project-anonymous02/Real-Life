@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -20,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,8 +79,7 @@ fun RealLifeApp() {
 @Composable
 fun ExploreScreen(onLab: () -> Unit, onTheory: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text("Understand the
-unobservable.", fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text("Understand the\nunobservable.", fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, color = Color.White)
         Spacer(Modifier.height(10.dp))
         Text("Build experiments, bend parameters, and explore where established physics meets open questions.", color = Muted, fontSize = 14.sp, lineHeight = 21.sp)
         Spacer(Modifier.height(20.dp))
@@ -96,8 +94,7 @@ unobservable.", fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bo
             }
             Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
                 Text("THE EXPERIMENTAL PLAYGROUND", color = Cyan, fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
-                Text("Reality is a model.
-Start testing it.", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp)
+                Text("Reality is a model.\nStart testing it.", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp)
             }
         }
         Spacer(Modifier.height(22.dp))
@@ -181,9 +178,7 @@ fun SimulationCanvas(type:String,g:Float,m:Float,v:Float,running:Boolean,modifie
             "Atom" -> {
                 val c=Offset(w/2,h/2)
                 drawCircle(Color(0xFFFFD58A),9.dp.toPx(),c)
-                for(i in 0..2) {
-                    rotate(i*60f,c) { drawOval(Cyan.copy(alpha=.55f),topLeft=Offset(c.x-105.dp.toPx(),c.y-35.dp.toPx()),size=androidx.compose.ui.geometry.Size(210.dp.toPx(),70.dp.toPx()),style=androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx())) }
-                }
+                for(i in 0..2) rotate(i*60f,c) { drawOval(Cyan.copy(alpha=.55f),topLeft=Offset(c.x-105.dp.toPx(),c.y-35.dp.toPx()),size=androidx.compose.ui.geometry.Size(210.dp.toPx(),70.dp.toPx()),style=androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx())) }
                 for(i in 0..34) { val a=i*2.399f; val r=(18+(i%9)*8).dp.toPx(); drawCircle(Mint.copy(alpha=.35f),2.dp.toPx(),Offset(c.x+cos(a)*r,c.y+sin(a)*r*.55f)) }
             }
             "Double slit" -> {
