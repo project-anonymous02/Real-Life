@@ -1,0 +1,165 @@
+{
+  "dataset": "SDSS DR17 Cosmic Slime MCPM trace cube",
+  "volume": "SDSS_z_44-476mpc",
+  "source_url": "https://data.sdss.org/sas/dr17/env/EBOSS_LSS/mcpm/v1_0_1/datacube/SDSS_z_44-476mpc/trace.bin.bz2",
+  "metadata_url": "https://data.sdss.org/sas/dr17/env/EBOSS_LSS/mcpm/v1_0_1/datacube/SDSS_z_44-476mpc/export_metadata.txt",
+  "reader_reference": "https://github.com/jnburchett/pyslime",
+  "original_grid_resolution_xyz": [
+    712,
+    1200,
+    728
+  ],
+  "original_physical_size_mpc_xyz": [
+    556.288,
+    937.564,
+    568.789
+  ],
+  "original_grid_center_mpc_xyz": [
+    -239.469,
+    -16.5618,
+    201.275
+  ],
+  "original_cell_size_mpc_xyz": [
+    0.7813033707865169,
+    0.7813033333333333,
+    0.7813035714285714
+  ],
+  "downsample_factor_xyz": [
+    8,
+    8,
+    8
+  ],
+  "derived_grid_resolution_xyz": [
+    89,
+    150,
+    91
+  ],
+  "derived_cell_size_mpc_xyz": [
+    6.250426966292135,
+    6.250426666666667,
+    6.2504285714285714
+  ],
+  "raw_layout": "C-order [z,y,x], little-endian IEEE-754 float16; axes verified against pyslime.load_slime_data",
+  "trace_reduction": "mean of finite source samples within each 8x8x8 block; NaN and infinities excluded, empty blocks remain NaN",
+  "coverage_encoding": "uint8: round(255 * finite_source_voxel_count / 512) per derived voxel",
+  "trace_percentiles_finite": [
+    -1129.0,
+    -394.25,
+    -246.125,
+    -174.375,
+    -64.9375,
+    0.0,
+    66.875,
+    177.125,
+    249.25,
+    299.0,
+    398.0,
+    458.5,
+    584.5,
+    1070.0
+  ],
+  "trace_mean_finite": 0.8769826292991638,
+  "trace_std_finite": 145.77001953125,
+  "coverage_voxel_counts": {
+    "1": 1214850,
+    "16": 1214850,
+    "32": 1214850,
+    "64": 1214850,
+    "128": 1214850,
+    "192": 1214850,
+    "255": 674431
+  },
+  "source_special_value_counts": {
+    "finite": 619997937,
+    "nan": 2003258,
+    "positive_infinity": 1009,
+    "negative_infinity": 996
+  },
+  "derived_trace_raw_bytes": 2429700,
+  "derived_trace_gzip_bytes": 1858004,
+  "derived_coverage_raw_bytes": 1214850,
+  "derived_coverage_gzip_bytes": 311730,
+  "derived_voxel_count": 1214850,
+  "trailing_source_bytes_ignored": 0,
+  "note": "This is a block-averaged, masked derivative of the observed SDSS MCPM trace field, not a new simulation or a direct dark-matter measurement.",
+  "isosurfaces": [
+    {
+      "id": "p80",
+      "percentile": 80,
+      "threshold": 96.5,
+      "name": "Broad connected network",
+      "color": [
+        0.16,
+        0.68,
+        0.92,
+        1.0
+      ],
+      "target_faces": 50000,
+      "vertices": 26494,
+      "triangles": 49999,
+      "asset": "cosmic_web_p80.glb",
+      "bytes": 1237212,
+      "sha256": "e83066dcf147650c5745624815bfc5d04b2ff6a2ef830d6395315455dc1a0f23",
+      "source_triangles": 252464
+    },
+    {
+      "id": "p85",
+      "percentile": 85,
+      "threshold": 130.875,
+      "name": "Main trace structures",
+      "color": [
+        0.24,
+        0.92,
+        0.72,
+        1.0
+      ],
+      "target_faces": 35000,
+      "vertices": 22497,
+      "triangles": 35000,
+      "asset": "cosmic_web_p85.glb",
+      "bytes": 961276,
+      "sha256": "fd530cc55d8c9eda45affc9f9735ed479e9fc0786f60801f414ab511633cfb8c",
+      "source_triangles": 188635
+    },
+    {
+      "id": "p90",
+      "percentile": 90,
+      "threshold": 177.125,
+      "name": "High-intensity ridges",
+      "color": [
+        0.78,
+        0.62,
+        1.0,
+        1.0
+      ],
+      "target_faces": 25000,
+      "vertices": 19781,
+      "triangles": 25000,
+      "asset": "cosmic_web_p90.glb",
+      "bytes": 776104,
+      "sha256": "1b4741754441601b8f97a84100a8b9d8dbda348b9798fb639381642c0232378d",
+      "source_triangles": 123462
+    }
+  ],
+  "mesh_coordinate_transform": {
+    "source_axes": "pyslime Cartesian x,y,z",
+    "local_origin": "SDSS cube geometric centre",
+    "scale_world_units_per_mpc": 0.0053329692692978825,
+    "max_extent_world_units": 5.0,
+    "aspect_ratio_preserved": true
+  },
+  "isosurface_step_size_voxels": 2,
+  "trace_quantiles_for_meshes": {
+    "p80": 96.5,
+    "p85": 130.875,
+    "p90": 177.125
+  },
+  "mesh_simplification": {
+    "method": "fast-simplification quadric decimation",
+    "target_triangle_counts": {
+      "p80": 50000,
+      "p85": 35000,
+      "p90": 25000
+    }
+  }
+}

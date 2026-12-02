@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.sceneview.SceneView
+import io.github.sceneview.rememberModelInstance
 import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberEngine
@@ -53,7 +54,7 @@ fun Scientific3DScreen() {
   Text("A shared 3D workspace for scientific scenes and experiments.",color=Muted,fontSize=13.sp)
   Spacer(Modifier.height(12.dp))
   Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-   listOf("Solar System","Local Group","Nearby Universe","Gravity Field","Atom","Double Slit","NASA Models").forEach { item ->
+   listOf("Solar System","Local Group","Nearby Universe","Cosmic Web","Gravity Field","Atom","Double Slit","NASA Models").forEach { item ->
     FilterChip(selected=mode==item,onClick={mode=item},label={Text(item)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF1C4655),selectedLabelColor=Cyan))
    }
   }
@@ -62,6 +63,7 @@ fun Scientific3DScreen() {
    "Solar System" -> SolarSystem3DPanel()
    "Local Group" -> LocalGroup3DPanel()
    "Nearby Universe" -> NearbyUniverse3DPanel()
+   "Cosmic Web" -> CosmicWeb3DPanel()
    "Gravity Field" -> GravityField3DPanel()
    "Atom" -> Atom3DPanel()
    "Double Slit" -> DoubleSlitLabPanel()
@@ -340,6 +342,65 @@ private fun DoubleSlitPattern(wavelength: Double, separation: Double, slitWidth:
 
 
 
+
+
+@Composable
+private fun CosmicWeb3DPanel() {
+ var selectedId by remember { mutableStateOf("p80") }
+ val level = CosmicWebCatalog.byId(selectedId)
+ val engine = rememberEngine()
+ val modelLoader = io.github.sceneview.rememberModelLoader(engine)
+ val modelInstance = rememberModelInstance(modelLoader, level.assetPath)
+
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+  Text("COSMIC WEB • SDSS DR17", color=Cyan, fontSize=10.sp, fontWeight=FontWeight.Bold, letterSpacing=1.2.sp)
+  Text("A 3D isosurface reconstructed from the observed SDSS galaxy-survey volume.", color=Muted, fontSize=12.sp)
+  Spacer(Modifier.height(10.dp))
+  Box(Modifier.fillMaxWidth().height(340.dp).background(Color(0xFF050A12),RoundedCornerShape(18.dp))) {
+   SceneView(
+    modifier=Modifier.fillMaxSize(),
+    engine=engine,
+    modelLoader=modelLoader,
+    cameraNode=rememberCameraNode(engine) { position=Position(0f,0.2f,6.8f) },
+    cameraManipulator=rememberCameraManipulator(),
+    mainLightNode=rememberMainLightNode(engine) { intensity=100_000f }
+   ) {
+    modelInstance?.let { ModelNode(modelInstance=it,scaleToUnits=5f) }
+   }
+   if (modelInstance == null) {
+    Text("Loading SDSS-derived 3D surface…",color=Muted,fontSize=11.sp,modifier=Modifier.align(Alignment.Center))
+   }
+   Text("DRAG • ROTATE     PINCH • ZOOM",color=Color.White.copy(alpha=.75f),fontSize=8.sp,modifier=Modifier.align(Alignment.BottomCenter).padding(bottom=9.dp))
+  }
+  Spacer(Modifier.height(10.dp))
+  Text("TRACE-FIELD LEVEL",color=Cyan,fontSize=10.sp,fontWeight=FontWeight.Bold)
+  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+   CosmicWebCatalog.levels.forEach { item ->
+    FilterChip(selected=selectedId==item.id,onClick={selectedId=item.id},label={Text(item.shortLabel)},
+     colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF1C4655),selectedLabelColor=Cyan))
+   }
+  }
+  Surface(color=Panel,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
+   Column(Modifier.padding(13.dp)) {
+    Text(level.title,color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
+    Text(level.description,color=Muted,fontSize=11.sp,lineHeight=16.sp)
+    Spacer(Modifier.height(8.dp))
+    MetricRow("MCPM trace percentile","${level.percentile}th percentile","Quantile of finite block-averaged trace values")
+    MetricRow("Trace threshold", "%.3f".format(level.threshold), "Relative MCPM trace units; not physical overdensity")
+    MetricRow("Rendered triangles", "%,d".format(level.triangleCount), "Simplified isosurface mesh")
+    MetricRow("Survey volume", CosmicWebCatalog.VOLUME_ID, "SDSS DR17 Cosmic Slime v1.0.1")
+    MetricRow("Original grid", "712 × 1,200 × 728", "Float16 source cube; 0.7813 Mpc cells")
+    MetricRow("Rendered grid", "89 × 150 × 91", "Mean of finite values in each 8 × 8 × 8 block")
+    MetricRow("Physical size", "556.288 × 937.564 × 568.789 Mpc", "X × Y × Z; aspect ratio preserved")
+    MetricRow("Grid centre", "−239.469, −16.5618, 201.275 Mpc", "SDSS / pyslime Cartesian coordinates")
+   }
+  }
+  Text("SCIENTIFIC INTERPRETATION",color=Cyan,fontSize=10.sp,fontWeight=FontWeight.Bold)
+  Text("This mesh is extracted from the SDSS DR17 Cosmic Slime MCPM trace cube, not drawn by hand. MCPM trace intensity is the reconstructed density of algorithmic agents. The paper explains that translating it into cosmic matter overdensity requires a separate statistical calibration against the Bolshoi–Planck simulation. These percentile surfaces are therefore trace-field levels, not measured values of ρ/⟨ρ⟩ and not a direct observation of dark matter.",color=Muted,fontSize=10.sp,lineHeight=15.sp)
+  Text("The cube covers one SDSS low-redshift survey volume, not the whole sky and not all of Laniakea. The app averages finite source samples in 8³ blocks and simplifies the resulting isosurface for mobile rendering. Its Cartesian axes and grid centre follow the source metadata; this coordinate frame is separate from the Solar-System-centred Local Group map.",color=Muted,fontSize=10.sp,lineHeight=15.sp)
+  Spacer(Modifier.height(16.dp))
+ }
+}
 
 @Composable
 private fun NearbyUniverse3DPanel() {
