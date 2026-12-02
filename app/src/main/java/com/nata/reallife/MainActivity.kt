@@ -415,14 +415,15 @@ fun TheoryScreen() {
         Text("Theory space", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Explore ideas at the edge of current knowledge.", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(16.dp))
-        TheoryCard("MULTIVERSE", "Infinite universes", "A speculative possibility in some cosmological and inflationary frameworks. The idea of infinitely many universes is not experimentally established.", "SPECULATIVE")
-        TheoryCard("QUANTUM", "Many-worlds interpretation", "An interpretation of quantum mechanics in which the universal wavefunction evolves without collapse. Its interpretation and testability remain debated.", "INTERPRETATION")
-        TheoryCard("COSMOLOGY", "Cosmic inflation", "A period of extremely rapid expansion proposed to explain large-scale properties of the observable universe. Several models remain under study.", "RESEARCH AREA")
+        TheoryCard("MULTIVERSE", "Eternal inflation", "Some inflationary models allow inflation to continue in distant regions while ending locally in bubble-like regions. This is a theoretical consequence of particular models, not an observed map of other universes.", "SPECULATIVE COSMOLOGY")
+        TheoryCard("QUANTUM", "Many-worlds interpretation", "An interpretation of quantum mechanics in which the universal wavefunction evolves without collapse. It is conceptually distinct from inflationary bubble universes and is not a spatial galaxy catalogue.", "QUANTUM INTERPRETATION")
+        TheoryCard("EXTRA DIMENSIONS", "Brane-world scenarios", "Some high-dimensional theories model our observable universe as a lower-dimensional brane. Other branes or sectors are hypothetical and have no measured positions or distances.", "THEORETICAL FRAMEWORK")
+        TheoryCard("COSMOLOGY", "Cosmic inflation", "A very early period of accelerated expansion proposed to explain large-scale properties of the observable universe. Inflation is a research framework; its detailed mechanism remains under study.", "RESEARCH AREA")
         TheoryCard("GRAVITY", "Quantum gravity", "Research seeks a consistent description of gravity at quantum scales. String theory and loop quantum gravity are prominent approaches.", "OPEN PROBLEM")
         TheoryCard("PARTICLES", "Standard Model limits", "The Standard Model describes known elementary particles and three interactions, but does not include a quantum theory of gravity or explain dark matter.", "ESTABLISHED + GAPS")
         TheoryCard("SPACETIME", "Wormholes", "Mathematical solutions in general relativity can contain bridge-like geometries. Traversable wormholes remain hypothetical.", "THEORETICAL")
         Spacer(Modifier.height(12.dp))
-        Text("Infinite multiverse is a model category here, not a claim that infinite universes have been observed.", color = Muted, fontSize = 11.sp)
+        Text("Multiverse proposals are separate theoretical frameworks. They are not interchangeable, and no other universe has a measured position, distance, or confirmed observational detection.", color = Muted, fontSize = 11.sp)
     }
 }
 

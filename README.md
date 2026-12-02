@@ -1,16 +1,30 @@
 # Real Life
 
-Real Life is an Android scientific sandbox for exploring physical experiments, hard-to-observe phenomena, and theoretical models.
+Real Life is an Android scientific sandbox for exploring physical experiments, astronomical reference data, and theoretical models.
 
 ## Current features
 
 - Jetpack Compose / Material 3 dark interface.
 - Interactive learning lab for gravity, atomic structure illustrations, double-slit interference, and branching-universe toy models.
 - Physics playground: projectile trajectory, ideal simple pendulum, Newtonian gravitational field, and escape velocity with adjustable SI parameters.
-- Newtonian orbit and visual expansion sandbox with adjustable parameters.
-- Interactive 3D Lab powered by Google Filament through SceneView 4.18.0: a time-controlled eight-planet orbital scene, a radial Newtonian gravity-field visualization, a selectable H/He/C atomic shell diagram, and a NASA GLB model viewer. Scenes support orbit, pan, and pinch zoom.
+- Newtonian orbit and homogeneous-expansion analogy sandbox with adjustable parameters.
+- Interactive 3D Lab powered by Google Filament through SceneView 4.18.0: a time-controlled eight-planet orbital scene, a Local Group reference map, a radial Newtonian gravity-field visualization, a selectable H/He/C atomic shell diagram, a double-slit wave-optics lab, and a NASA GLB model viewer.
+- Local Group map uses approximate heliocentric distances and ICRS/J2000 sky coordinates for the Milky Way centre, Large and Small Magellanic Clouds, Andromeda (M31), and Triangulum (M33).
 - Experiment notebook with locally persisted drafts and experiment records (create, edit, delete).
 - Deterministic physics calculation module with input validation and unit tests.
+
+## Astronomy data and sources
+
+Distances are rounded educational reference values, not precision measurements. Sky directions use catalogued ICRS/J2000 right ascension and declination. Cartesian positions are computed from those directions and heliocentric distances, with the Solar System as the origin.
+
+- NASA, [Universe glossary](https://science.nasa.gov/universe/glossary/): Large Magellanic Cloud about 163,000 light-years away; Small Magellanic Cloud about 206,000 light-years away.
+- NASA, [Deepest View of Space Yields Young Stars in Andromeda's Halo](https://science.nasa.gov/missions/hubble/deepest-view-of-space-yields-young-stars-in-andromeda-halo/): Andromeda about 2.5 million light-years away.
+- NASA, [Messier 33 (Triangulum Galaxy)](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-33/): Triangulum about 3 million light-years away.
+- NASA, [The Milky Way Galaxy](https://imagine.gsfc.nasa.gov/science/objects/milkyway1.html): Milky Way disk diameter about 100,000 light-years and Solar System about 25,000 light-years from its centre (the app rounds the latter to 26,000 light-years).
+- Centre de Données astronomiques de Strasbourg, [SIMBAD](https://simbad.cfa.harvard.edu/simbad/): catalogued J2000 sky coordinates for M31, M33, LMC, and SMC.
+- NASA, [Large Scale Structures](https://science.nasa.gov/universe/galaxies/large-scale-structures/): galaxy groups, clusters, superclusters, walls, and the cosmic web.
+
+The Local Group view is a curated nearby-galaxy reference map, not a complete census and not a gravitational N-body simulation. The marker radii are enlarged for visibility; only galaxy centre directions and approximate distances encode the catalogue data. The Local Group is not a flat 2D diagram: the app converts RA/Dec and distance into 3D Cartesian coordinates.
 
 ## 3D asset sources and credits
 
@@ -25,11 +39,11 @@ NASA model files are loaded from NASA-hosted HTTPS URLs when the NASA Models sce
 
 ## Physics and scientific limits
 
-The engine uses SI units and idealized equations. Projectile motion assumes no air resistance and equal launch/landing heights. Pendulum period uses the small-angle approximation. Gravitational-field and escape-velocity calculations assume spherical, non-rotating bodies and Newtonian gravity. Orbit mode assumes a Newtonian circular two-body system with a negligible-mass orbiting body. Expansion mode is a visual analogy only; it does not solve the Friedmann equations. The multiverse branching tree is not a physical prediction. The 3D solar-system view uses compressed, non-uniform display scales and circular Newtonian orbits. Gravity-field lines are qualitative direction markers, not calibrated field-line density. The atomic view is a Bohr-style teaching diagram, not a quantum orbital calculation. NASA 3D meshes are visualization assets, not live sensor data. Simulations are educational approximations, not evidence that a hypothesis is true or precision research instruments.
+The engine uses SI units and idealized equations. Projectile motion assumes no air resistance and equal launch/landing heights. Pendulum period uses the small-angle approximation. Gravitational-field and escape-velocity calculations assume spherical, non-rotating bodies and Newtonian gravity. Orbit mode assumes a Newtonian circular two-body system with a negligible-mass orbiting body. Expansion mode is a homogeneous comoving-grid analogy only; it does not solve the Friedmann equations or represent measured cosmological parameters. Multiverse concepts are kept in a separate theory section: eternal inflation, many-worlds, and brane-world scenarios are distinct hypotheses/frameworks, not observed objects with known locations. The 3D solar-system view uses compressed, non-uniform display scales and circular Newtonian orbits. Gravity-field lines are qualitative direction markers, not calibrated field-line density. The atomic view is a Bohr-style teaching diagram, not a quantum orbital calculation. Double-slit mode uses a Fraunhofer wave-optics approximation with a finite-width slit envelope. NASA 3D meshes are visualization assets, not live sensor data. Simulations are educational approximations, not evidence that a hypothesis is true or precision research instruments.
 
 ## Build
 
-Requires JDK 17 and Gradle 8.9. The project uses Android Gradle Plugin 8.7.3 and SceneView 4.18.0 to remain compatible with the current Android toolchain.
+Requires JDK 17, Gradle 8.13, Android Gradle Plugin 8.13.0, and Kotlin 2.3.0.
 
 ```bash
 gradle :app:testDebugUnitTest

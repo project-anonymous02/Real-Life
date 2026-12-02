@@ -63,7 +63,7 @@ fun UniverseSimulatorScreen() {
                     TextButton(onClick = { paused = !paused }) { Text(if (paused) "Resume" else "Pause") }
                 }
                 UniverseCanvas(mode, centralMass, orbitRadius, expansion, timeScale, paused, Modifier.fillMaxWidth().height(220.dp))
-                Text(if (mode == "Orbit") "Circular orbit • Newtonian approximation • no perturbations" else "Comoving points separate as the scale factor grows",
+                Text(if (mode == "Orbit") "Circular orbit • Newtonian approximation • no perturbations" else "A homogeneous comoving grid expands without a central point",
                     color = UniverseMuted, fontSize = 10.sp)
             }
         }
@@ -82,9 +82,9 @@ fun UniverseSimulatorScreen() {
         }
         Spacer(Modifier.height(14.dp))
         Text("EXPERIMENT IDEAS", color = UniverseCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        Text("• Double the central mass. What happens to orbital speed and period?\n• Keep mass fixed and move the orbit outward.\n• Switch to Expansion and change the visual expansion rate.", color = Color.White, fontSize = 12.sp, lineHeight = 19.sp)
+        Text("• Double the central mass. What happens to orbital speed and period?\n• Keep mass fixed and move the orbit outward.\n• In Expansion mode, compare the separation of neighbouring comoving points.", color = Color.White, fontSize = 12.sp, lineHeight = 19.sp)
         Spacer(Modifier.height(12.dp))
-        Text("Scientific boundary: the orbit mode uses Newtonian circular two-body equations. Expansion mode is only a visual analogy; it does not solve the Friedmann equations or represent measured cosmological parameters. Neither mode simulates every force in a real universe.", color = UniverseMuted, fontSize = 11.sp, lineHeight = 17.sp)
+        Text("Scientific boundary: the orbit mode uses Newtonian circular two-body equations. Expansion mode is a homogeneous-grid analogy: every comoving point separates from its neighbours, and the screen has no physical centre. It does not solve the Friedmann equations or use measured cosmological parameters. Neither mode is a full cosmological simulation.", color = UniverseMuted, fontSize = 11.sp, lineHeight = 17.sp)
         Spacer(Modifier.height(18.dp))
     }
 }
@@ -95,15 +95,16 @@ private fun UniverseCanvas(
 ) {
     var phase by remember { mutableFloatStateOf(0f) }
     var expansionProgress by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(paused, timeScale, mode) {
+    LaunchedEffect(paused, timeScale, mode, expansion) {
+        if (mode == "Expansion") expansionProgress = 0f
         var previous = 0L
-        while (!paused && (mode == "Orbit" || expansionProgress < 1f)) {
+        while (!paused) {
             withFrameNanos { now ->
                 if (previous != 0L) {
                     val delta = (now - previous) / 1_000_000_000f
                     if (mode == "Orbit") {
                         phase = (phase + delta * timeScale * 0.18f) % (2f * PI.toFloat())
-                    } else {
+                    } else if (expansionProgress < 1f) {
                         expansionProgress = (expansionProgress + delta * timeScale * 0.04f).coerceAtMost(1f)
                     }
                 }
@@ -128,16 +129,27 @@ private fun UniverseCanvas(
             drawLine(UniverseCyan.copy(alpha = 0.35f), center, planet, 1.dp.toPx())
             drawCircle(Color(0xFF91E7C2), 5.dp.toPx(), planet)
         } else {
-            // Expansion is monotonic and saturates; it no longer loops back to a smaller universe.
-            val scale = 0.45f + expansionProgress * 0.3f * expansion
+            // A uniform comoving lattice: the viewport centre is only a drawing origin,
+            // not a physical centre from which the universe expands.
+            val scale = 0.48f + expansionProgress * 0.22f * expansion
             val center = Offset(w * 0.5f, h * 0.5f)
-            drawCircle(UniverseCyan.copy(alpha = 0.25f), 10.dp.toPx(), center)
-            for (i in 0..11) {
-                val a = i * (2f * PI.toFloat() / 12f)
-                val distance = minOf(w, h) * 0.36f * scale
-                val point = Offset(center.x + cos(a) * distance, center.y + sin(a) * distance * 0.62f)
-                drawLine(UniverseCyan.copy(alpha = 0.25f), center, point, 1.dp.toPx())
-                drawCircle(if (i % 3 == 0) Color(0xFFFFD58A) else Color(0xFF91E7C2), 4.dp.toPx(), point)
+            val spacing = minOf(w, h) * 0.12f * scale
+            val points = ArrayList<Offset>(25)
+            for (row in 0..4) {
+                for (column in 0..4) {
+                    points += Offset(
+                        center.x + (column - 2) * spacing,
+                        center.y + (row - 2) * spacing
+                    )
+                }
+            }
+            for (row in 0..4) {
+                for (column in 0..4) {
+                    val index = row * 5 + column
+                    if (column < 4) drawLine(UniverseCyan.copy(alpha = 0.18f), points[index], points[index + 1], 1.dp.toPx())
+                    if (row < 4) drawLine(UniverseCyan.copy(alpha = 0.18f), points[index], points[index + 5], 1.dp.toPx())
+                    drawCircle(if ((row + column) % 2 == 0) Color(0xFFFFD58A) else Color(0xFF91E7C2), 4.dp.toPx(), points[index])
+                }
             }
         }
     }

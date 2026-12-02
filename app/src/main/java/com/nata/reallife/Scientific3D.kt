@@ -53,13 +53,14 @@ fun Scientific3DScreen() {
   Text("A shared 3D workspace for scientific scenes and experiments.",color=Muted,fontSize=13.sp)
   Spacer(Modifier.height(12.dp))
   Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-   listOf("Solar System","Gravity Field","Atom","Double Slit","NASA Models").forEach { item ->
+   listOf("Solar System","Local Group","Gravity Field","Atom","Double Slit","NASA Models").forEach { item ->
     FilterChip(selected=mode==item,onClick={mode=item},label={Text(item)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF1C4655),selectedLabelColor=Cyan))
    }
   }
   Spacer(Modifier.height(8.dp))
   when(mode) {
    "Solar System" -> SolarSystem3DPanel()
+   "Local Group" -> LocalGroup3DPanel()
    "Gravity Field" -> GravityField3DPanel()
    "Atom" -> Atom3DPanel()
    "Double Slit" -> DoubleSlitLabPanel()
@@ -333,5 +334,70 @@ private fun DoubleSlitPattern(wavelength: Double, separation: Double, slitWidth:
   drawLine(Color(0xFF54D9E8).copy(alpha=.55f),Offset(w*.15f,centerY),Offset(barrierX-8.dp.toPx(),centerY),1.dp.toPx())
   drawLine(Color(0xFF54D9E8).copy(alpha=.25f),Offset(barrierX+8.dp.toPx(),centerY-slitGap/2),Offset(screenX-4.dp.toPx(),centerY),1.dp.toPx())
   drawLine(Color(0xFF54D9E8).copy(alpha=.25f),Offset(barrierX+8.dp.toPx(),centerY+slitGap/2),Offset(screenX-4.dp.toPx(),centerY),1.dp.toPx())
+ }
+}
+
+
+@Composable
+private fun LocalGroup3DPanel() {
+ var selectedId by remember { mutableStateOf("m31") }
+ val selected = LocalGroupCatalog.byId(selectedId)
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+  Text("LOCAL GROUP • 3D MAP", color=Cyan, fontSize=10.sp, fontWeight=FontWeight.Bold, letterSpacing=1.2.sp)
+  Text("Measured sky directions and approximate distances, plotted from the Solar System viewpoint.", color=Muted, fontSize=12.sp)
+  Spacer(Modifier.height(10.dp))
+  LocalGroupScene(selectedId)
+  Text("SELECT OBJECT", color=Cyan, fontSize=10.sp, fontWeight=FontWeight.Bold)
+  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+   LocalGroupCatalog.galaxies.forEach { galaxy ->
+    FilterChip(selected=selectedId==galaxy.id, onClick={selectedId=galaxy.id}, label={Text(galaxy.name)},
+     colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF1C4655),selectedLabelColor=Cyan))
+   }
+  }
+  Surface(color=Panel, shape=RoundedCornerShape(16.dp), modifier=Modifier.fillMaxWidth()) {
+   Column(Modifier.padding(13.dp)) {
+    Text(selected.name, color=Color.White, fontSize=18.sp, fontWeight=FontWeight.Bold)
+    Text(selected.description, color=Muted, fontSize=11.sp, lineHeight=16.sp)
+    Spacer(Modifier.height(8.dp))
+    MetricRow("Distance from Solar System", "%.3f million ly".format(selected.distanceLightYears/1_000_000.0), "Approximate line-of-sight distance")
+    MetricRow("Approx. diameter", "%,.0f ly".format(selected.diameterLightYears), "Reference diameter; marker size is exaggerated")
+    val p=selected.positionMly()
+    MetricRow("J2000 direction", "RA %.3f° · Dec %.3f°".format(selected.rightAscensionDegrees,selected.declinationDegrees), "Catalog sky coordinates")
+    MetricRow("Cartesian position", "%.3f, %.3f, %.3f Mly".format(p.x,p.y,p.z), "Equatorial axes; origin at the Solar System")
+   }
+  }
+  Text("Scale and accuracy: galaxy centre positions use catalogued J2000 sky coordinates and rounded heliocentric distances. One scene unit represents 1/0.9 million light-years. Galaxy marker radii are deliberately enlarged so they remain visible; they are not to scale. The Milky Way centre is offset about 26,000 light-years from the Sun. This is a static reference map, not a dynamically integrated gravitational simulation or a complete Local Group catalogue.", color=Muted, fontSize=10.sp, lineHeight=15.sp)
+  Spacer(Modifier.height(16.dp))
+ }
+}
+
+@Composable
+private fun LocalGroupScene(selectedId: String) {
+ val engine=rememberEngine()
+ val modelLoader=io.github.sceneview.rememberModelLoader(engine)
+ val materialLoader=rememberMaterialLoader(engine)
+ val sunMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFFFD58A)) }
+ val milkyMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF54D9E8)) }
+ val lmcMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF91E7C2)) }
+ val smcMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF73B8FF)) }
+ val andromedaMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFD5A6FF)) }
+ val triangulumMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFFF9F80)) }
+ val materials=mapOf("milky-way" to milkyMaterial,"lmc" to lmcMaterial,"smc" to smcMaterial,"m31" to andromedaMaterial,"m33" to triangulumMaterial)
+ val markerRadii=mapOf("milky-way" to .065f,"lmc" to .055f,"smc" to .045f,"m31" to .15f,"m33" to .09f)
+ Box(Modifier.fillMaxWidth().height(340.dp).background(Color(0xFF050A12),RoundedCornerShape(18.dp))) {
+  SceneView(modifier=Modifier.fillMaxSize(),engine=engine,modelLoader=modelLoader,materialLoader=materialLoader,
+   cameraNode=rememberCameraNode(engine) { position=Position(0f,2.8f,7.5f) },
+   cameraManipulator=rememberCameraManipulator(),mainLightNode=rememberMainLightNode(engine) { intensity=90_000f }) {
+   SphereNode(radius=.035f,materialInstance=sunMaterial,position=Position(0f,0f,0f),stacks=16,slices=16)
+   LocalGroupCatalog.galaxies.forEach { galaxy ->
+    val vector=galaxy.positionMly()
+    val scale=LocalGroupCatalog.WORLD_UNITS_PER_MLY
+    val position=Position((vector.x*scale).toFloat(),(vector.y*scale).toFloat(),(vector.z*scale).toFloat())
+    val isSelected=selectedId==galaxy.id
+    SphereNode(radius=(markerRadii.getValue(galaxy.id)*(if(isSelected)1.35f else 1f)),materialInstance=materials.getValue(galaxy.id),position=position,stacks=24,slices=24)
+    PathNode(points=listOf(Position(0f,0f,0f),position),materialInstance=materials.getValue(galaxy.id))
+   }
+  }
+  Text("SOLAR SYSTEM = ORIGIN  •  DRAG TO ROTATE  •  PINCH TO ZOOM",color=Color.White.copy(alpha=.75f),fontSize=8.sp,modifier=Modifier.align(Alignment.BottomCenter).padding(bottom=9.dp))
  }
 }
