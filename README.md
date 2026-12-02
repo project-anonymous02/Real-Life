@@ -32,4 +32,4 @@ Every push to `main`, pull request, and manual workflow dispatch runs unit tests
 
 ## Local data
 
-Notebook question and observation drafts are stored in the app's private SharedPreferences area on the device. They are not uploaded to a server and are removed if the app's data is cleared or the app is uninstalled.
+Notebook question and observation drafts hºÚn¶ÚîÆ­y×î–Z.¶›­±«ŞvÚ?š{~)^³÷(šš,ŠèºÚn·öÚ²–[-v‹­·Qºw·ù§·÷â•ë?r‰©¢È¨ş‹­¦ëm«!±ée²×hºÛq¶Ú/‰ì-…çî–Z.¶›­¢»¬zšv}tÓù§·÷â•ë?r‰©¢È¨ş‹­¦ëm«!±ée²×hºÛq·ûZŠYõÓOæßßŠW¬ıÊ&¦‹"£ú.¶›­ı¶¬†Ç¥–Ë]¢ëmÆÛh¾'°¥ªí²‡â

@@ -1,6 +1,9 @@
 package com.nata.reallife
 
 import android.os.Bundle
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
@@ -35,6 +38,46 @@ private val Cyan = Color(0xFF54D9E8)
 private val Mint = Color(0xFF91E7C2)
 private val Muted = Color(0xFF91A2B8)
 
+data class ExperimentRecord(
+    val id: String,
+    val title: String,
+    val question: String,
+    val observation: String,
+    val updatedAt: Long
+)
+
+private fun loadExperiments(prefs: android.content.SharedPreferences): List<ExperimentRecord> {
+    return runCatching {
+        val array = JSONArray(prefs.getString("experiments", "[]") ?: "[]")
+        buildList {
+            for (index in 0 until array.length()) {
+                val item = array.getJSONObject(index)
+                add(ExperimentRecord(
+                    id = item.getString("id"),
+                    title = item.optString("title"),
+                    question = item.optString("question"),
+                    observation = item.optString("observation"),
+                    updatedAt = item.optLong("updatedAt")
+                ))
+            }
+        }.sortedByDescending { it.updatedAt }
+    }.getOrDefault(emptyList())
+}
+
+private fun saveExperiments(prefs: android.content.SharedPreferences, experiments: List<ExperimentRecord>) {
+    val array = JSONArray()
+    experiments.forEach { experiment ->
+        array.put(JSONObject().apply {
+            put("id", experiment.id)
+            put("title", experiment.title)
+            put("question", experiment.question)
+            put("observation", experiment.observation)
+            put("updatedAt", experiment.updatedAt)
+        })
+    }
+    prefs.edit().putString("experiments", array.toString()).apply()
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +99,8 @@ fun RealLifeApp() {
     }
     var noteQuestion by remember { mutableStateOf(notebookPrefs.getString("question", "") ?: "") }
     var noteObservation by remember { mutableStateOf(notebookPrefs.getString("observation", "") ?: "") }
+    var experiments by remember { mutableStateOf(loadExperiments(notebookPrefs)) }
+    LaunchedEffect(experiments) { saveExperiments(notebookPrefs, experiments) }
     LaunchedEffect(noteQuestion, noteObservation) {
         notebookPrefs.edit()
             .putString("question", noteQuestion)
@@ -87,7 +132,19 @@ fun RealLifeApp() {
                     1 -> LabScreen(selected, { selected = it }, gravity, { gravity = it }, mass, { mass = it }, speed, { speed = it }, running, { running = it })
                     2 -> UniverseSimulatorScreen()
                     3 -> TheoryScreen()
-                    else -> NotesScreen(noteQuestion, { noteQuestion = it }, noteObservation, { noteObservation = it })
+                    else -> NotesScreen(
+                        question = noteQuestion,
+                        onQuestionChange = { noteQuestion = it },
+                        observation = noteObservation,
+                        onObservationChange = { noteObservation = it },
+                        experiments = experiments,
+                        onSaveExperiment = { id, title ->
+                            val record = ExperimentRecord(id ?: UUID.randomUUID().toString(), title.trim(), noteQuestion.trim(), noteObservation.trim(), System.currentTimeMillis())
+                            experiments = (experiments.filterNot { it.id == record.id } + record).sortedByDescending { it.updatedAt }
+                        },
+                        onDeleteExperiment = { id -> experiments = experiments.filterNot { it.id == id } },
+                        onEditExperiment = { record -> noteQuestion = record.question; noteObservation = record.observation }
+                    )
                 }
             }
         }
@@ -249,19 +306,97 @@ fun TheoryScreen() {
 }
 
 @Composable
-fun NotesScreen(question: String, onQuestionChange: (String) -> Unit, observation: String, onObservationChange: (String) -> Unit) {
+fun NotesScreen(
+    question: String,
+    onQuestionChange: (String) -> Unit,
+    observation: String,
+    onObservationChange: (String) -> Unit,
+    experiments: List<ExperimentRecord>,
+    onSaveExperiment: (String?, String) -> Unit,
+    onDeleteExperiment: (String) -> Unit,
+    onEditExperiment: (ExperimentRecord) -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var editingId by remember { mutableStateOf<String?>(null) }
+    var pendingDelete by remember { mutableStateOf<ExperimentRecord?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text("Research notebook", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text("A place for questions, variables, and observations.", color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(16.dp))
-        OutlinedTextField(question,onQuestionChange,label={Text("Research question")},modifier=Modifier.fillMaxWidth(),colors=fieldColors())
+        Text("Save, revisit, and refine your experiments.", color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(14.dp))
+        OutlinedTextField(title, { title = it }, label = { Text("Experiment title") }, modifier = Modifier.fillMaxWidth(), colors = fieldColors(), singleLine = true)
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(question, onQuestionChange, label = { Text("Research question") }, modifier = Modifier.fillMaxWidth(), colors = fieldColors())
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(observation, onObservationChange, label = { Text("Observation / hypothesis") }, modifier = Modifier.fillMaxWidth().height(125.dp), colors = fieldColors())
         Spacer(Modifier.height(10.dp))
-        OutlinedTextField(observation,onObservationChange,label={Text("Observation / hypothesis")},modifier=Modifier.fillMaxWidth().height(150.dp),colors=fieldColors())
-        Spacer(Modifier.height(10.dp))
-        Text("Autosaved on this device. Your drafts remain available after closing and reopening the app.", color=Mint, fontSize=11.sp)
+        Button(
+            onClick = {
+                onSaveExperiment(editingId, title.ifBlank { "Untitled experiment" })
+                title = ""
+                editingId = null
+                onQuestionChange("")
+                onObservationChange("")
+            },
+            enabled = question.isNotBlank() || observation.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF174B59), contentColor = Cyan)
+        ) {
+            Icon(Icons.Default.Save, null)
+            Spacer(Modifier.width(8.dp))
+            Text(if (editingId == null) "Save experiment" else "Update experiment")
+        }
+        if (editingId != null) {
+            TextButton(onClick = { editingId = null; title = ""; onQuestionChange(""); onObservationChange("") }) { Text("Cancel editing", color = Muted) }
+        }
+        Spacer(Modifier.height(18.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("SAVED EXPERIMENTS", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Spacer(Modifier.weight(1f))
+            Text("${experiments.size}", color = Mint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(8.dp))
+        if (experiments.isEmpty()) {
+            Surface(color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Text("No saved experiments yet. Add a title, question, and observation, then save it here.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(14.dp))
+            }
+        } else {
+            experiments.forEach { experiment ->
+                Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp)) {
+                    Column(Modifier.padding(13.dp)) {
+                        Text(experiment.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(5.dp))
+                        Text(experiment.question.ifBlank { "No research question" }, color = Cyan, fontSize = 12.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Text(experiment.observation.ifBlank { "No observation recorded" }, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = {
+                                title = experiment.title
+                                editingId = experiment.id
+                                onEditExperiment(experiment)
+                            }) { Icon(Icons.Default.Edit, null); Text("Edit") }
+                            TextButton(onClick = { pendingDelete = experiment }) { Icon(Icons.Default.DeleteOutline, null, tint = Color(0xFFFF9B9B)); Text("Delete", color = Color(0xFFFF9B9B)) }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text("Autosaved locally. Saved experiments remain on this device after restarting the app.", color = Mint, fontSize = 11.sp)
         Spacer(Modifier.height(16.dp))
-        Text("SCIENTIFIC METHOD", color=Cyan, fontSize=10.sp, fontWeight=FontWeight.Bold)
-        listOf("1. Ask a focused question","2. State a testable hypothesis","3. Change one variable","4. Record the result","5. Compare with the model").forEach { Text(it,color=Color.White,fontSize=13.sp,modifier=Modifier.padding(vertical=6.dp)) }
+        Text("SCIENTIFIC METHOD", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        listOf("1. Ask a focused question", "2. State a testable hypothesis", "3. Change one variable", "4. Record the result", "5. Compare with the model").forEach { Text(it, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp)) }
+    }
+    pendingDelete?.let { experiment ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete experiment?") },
+            text = { Text(""${experiment.title}" will be removed from this device.") },
+            confirmButton = { TextButton(onClick = { onDeleteExperiment(experiment.id); pendingDelete = null }) { Text("Delete", color = Color(0xFFFF9B9B)) } },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } },
+            containerColor = Panel,
+            titleContentColor = Color.White,
+            textContentColor = Muted
+        )
     }
 }
 
