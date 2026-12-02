@@ -53,7 +53,7 @@ fun Scientific3DScreen() {
   Text("A shared 3D workspace for scientific scenes and experiments.",color=Muted,fontSize=13.sp)
   Spacer(Modifier.height(12.dp))
   Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-   listOf("Solar System","Local Group","Gravity Field","Atom","Double Slit","NASA Models").forEach { item ->
+   listOf("Solar System","Local Group","Nearby Universe","Gravity Field","Atom","Double Slit","NASA Models").forEach { item ->
     FilterChip(selected=mode==item,onClick={mode=item},label={Text(item)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF1C4655),selectedLabelColor=Cyan))
    }
   }
@@ -61,6 +61,7 @@ fun Scientific3DScreen() {
   when(mode) {
    "Solar System" -> SolarSystem3DPanel()
    "Local Group" -> LocalGroup3DPanel()
+   "Nearby Universe" -> NearbyUniverse3DPanel()
    "Gravity Field" -> GravityField3DPanel()
    "Atom" -> Atom3DPanel()
    "Double Slit" -> DoubleSlitLabPanel()
@@ -337,6 +338,75 @@ private fun DoubleSlitPattern(wavelength: Double, separation: Double, slitWidth:
  }
 }
 
+
+
+
+@Composable
+private fun NearbyUniverse3DPanel() {
+ var selectedId by remember { mutableStateOf("m87") }
+ val selected = NearbyUniverseCatalog.byId(selectedId)
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+  Text("NEARBY UNIVERSE • 3D MAP", color=Cyan, fontSize=10.sp, fontWeight=FontWeight.Bold, letterSpacing=1.2.sp)
+  Text("A larger-scale view built from observed galaxy coordinates and published distance estimates.", color=Muted, fontSize=12.sp)
+  Spacer(Modifier.height(10.dp))
+  NearbyUniverseScene(selectedId)
+  Text("SELECT ANCHOR GALAXY", color=Cyan, fontSize=10.sp, fontWeight=FontWeight.Bold)
+  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+   NearbyUniverseCatalog.anchors.forEach { anchor ->
+    FilterChip(selected=selectedId==anchor.id, onClick={selectedId=anchor.id}, label={Text(anchor.name)},
+     colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF1C4655),selectedLabelColor=Cyan))
+   }
+  }
+  Surface(color=Panel, shape=RoundedCornerShape(16.dp), modifier=Modifier.fillMaxWidth()) {
+   Column(Modifier.padding(13.dp)) {
+    Text(selected.name, color=Color.White, fontSize=18.sp, fontWeight=FontWeight.Bold)
+    Text(selected.description, color=Muted, fontSize=11.sp, lineHeight=16.sp)
+    Spacer(Modifier.height(8.dp))
+    MetricRow("Associated structure", selected.structureName, selected.anchorRole)
+    val uncertainty = selected.distanceUncertaintyLightYears?.let { " ± %.2f Mly".format(it / 1_000_000.0) } ?: " (uncertainty not shown here)"
+    MetricRow("Heliocentric distance", "%.2f Mly".format(selected.distanceLightYears / 1_000_000.0) + uncertainty, "Published distance estimate for the anchor galaxy")
+    MetricRow("ICRS/J2000 direction", "RA %.5f° · Dec %.5f°".format(selected.rightAscensionDegrees,selected.declinationDegrees), "SIMBAD / catalogued sky position")
+    val p=selected.positionMly()
+    MetricRow("Cartesian position", "%.3f, %.3f, %.3f Mly".format(p.x,p.y,p.z), "Derived from the measured direction and distance; Solar System origin")
+    Text(selected.distanceSource, color=Muted, fontSize=9.sp, lineHeight=13.sp)
+   }
+  }
+  Text("DATA / LIMITS", color=Cyan, fontSize=10.sp, fontWeight=FontWeight.Bold)
+  Text("Every plotted marker is a named, observed galaxy. Its sky direction comes from ICRS/J2000 catalogue coordinates; its radial distance comes from published distance work. The galaxy is used as an anchor for its associated group or cluster, not as a fabricated structure centroid. Distances are heliocentric line-of-sight estimates; the map does not apply a reconstructed peculiar-velocity field. Marker radii are enlarged and are not physical sizes. This is a static spatial reference, not an N-body simulation.", color=Muted, fontSize=10.sp, lineHeight=15.sp)
+  Text("Laniakea is deliberately not drawn as a sphere or a point: its boundary is defined from reconstructed galaxy peculiar-velocity flow basins. The SDSS DR17 Cosmic Slime catalogue provides survey-based density estimates and 3D density cubes, but that survey reconstruction is a separate dataset and is not represented by invented filaments in this view.", color=Muted, fontSize=10.sp, lineHeight=15.sp)
+  Spacer(Modifier.height(16.dp))
+ }
+}
+
+@Composable
+private fun NearbyUniverseScene(selectedId: String) {
+ val engine=rememberEngine()
+ val modelLoader=io.github.sceneview.rememberModelLoader(engine)
+ val materialLoader=rememberMaterialLoader(engine)
+ val originMaterial=remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFFFD58A)) }
+ val materials=mapOf(
+  "m81" to remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF73B8FF)) },
+  "ngc253" to remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF91E7C2)) },
+  "centaurus-a" to remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFFF9F80)) },
+  "m87" to remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFD5A6FF)) }
+ )
+ val markerRadii=mapOf("m81" to .075f,"ngc253" to .075f,"centaurus-a" to .075f,"m87" to .13f)
+ Box(Modifier.fillMaxWidth().height(340.dp).background(Color(0xFF050A12),RoundedCornerShape(18.dp))) {
+  SceneView(modifier=Modifier.fillMaxSize(),engine=engine,modelLoader=modelLoader,materialLoader=materialLoader,
+   cameraNode=rememberCameraNode(engine) { position=Position(0f,1.2f,6.8f) },
+   cameraManipulator=rememberCameraManipulator(),mainLightNode=rememberMainLightNode(engine) { intensity=90_000f }) {
+   SphereNode(radius=.035f,materialInstance=originMaterial,position=Position(0f,0f,0f),stacks=16,slices=16)
+   NearbyUniverseCatalog.anchors.forEach { anchor ->
+    val vector=anchor.positionMly()
+    val scale=NearbyUniverseCatalog.WORLD_UNITS_PER_MLY
+    val position=Position((vector.x*scale).toFloat(),(vector.y*scale).toFloat(),(vector.z*scale).toFloat())
+    val isSelected=selectedId==anchor.id
+    SphereNode(radius=markerRadii.getValue(anchor.id)*(if(isSelected)1.35f else 1f),materialInstance=materials.getValue(anchor.id),position=position,stacks=24,slices=24)
+   }
+  }
+  Text("SOLAR SYSTEM = ORIGIN  •  DRAG TO ROTATE  •  PINCH TO ZOOM",color=Color.White.copy(alpha=.75f),fontSize=8.sp,modifier=Modifier.align(Alignment.BottomCenter).padding(bottom=9.dp))
+ }
+}
 
 @Composable
 private fun LocalGroup3DPanel() {
