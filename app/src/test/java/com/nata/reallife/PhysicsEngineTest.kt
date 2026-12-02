@@ -25,17 +25,42 @@ class PhysicsEngineTest {
         assertEquals(-10.0, state.vy, 1e-9)
     }
 
+    @Test fun projectileSummaryHasExpectedSymmetryAtFortyFiveDegrees() {
+        val result = PhysicsEngine.projectileSummary(20.0, PI / 4.0, 10.0)
+        assertEquals(2.0 * kotlin.math.sqrt(2.0), result.flightTime, 1e-9)
+        assertEquals(40.0, result.range, 1e-9)
+        assertEquals(10.0, result.maxHeight, 1e-9)
+    }
+
+    @Test fun circularOrbitAtEarthSurfaceHasExpectedSpeedScale() {
+        val speed = PhysicsEngine.circularOrbitSpeed(5.972e24, 6.371e6)
+        assertEquals(7900.0, speed, 150.0)
+    }
+
+    @Test fun circularOrbitPeriodMatchesKeplerRelation() {
+        val period = PhysicsEngine.circularOrbitPeriod(5.972e24, 6.371e6)
+        assertEquals(5060.0, period, 100.0)
+    }
+
+    @Test fun gravitationalAccelerationDecreasesWithSquareOfDistance() {
+        val near = PhysicsEngine.gravitationalAcceleration(5.972e24, 6.371e6)
+        val far = PhysicsEngine.gravitationalAcceleration(5.972e24, 2.0 * 6.371e6)
+        assertEquals(near / 4.0, far, 1e-10)
+    }
+
     @Test fun branchingTreeCountsGenerations() {
         assertEquals(81L, PhysicsEngine.branchingUniverseCount(3, 4))
         assertEquals(1L, PhysicsEngine.branchingUniverseCount(3, 0))
     }
 
-    @Test fun invalidPhysicalInputsAreRejected() {
+    @Test fun invalidAndNonFiniteInputsAreRejected() {
         assertThrows(IllegalArgumentException::class.java) { PhysicsEngine.pendulumPeriod(0.0, 9.8) }
         assertThrows(IllegalArgumentException::class.java) { PhysicsEngine.escapeVelocity(1.0, 0.0) }
+        assertThrows(IllegalArgumentException::class.java) { PhysicsEngine.weight(Double.NaN, 9.8) }
+        assertThrows(IllegalArgumentException::class.java) { PhysicsEngine.projectileAt(Double.POSITIVE_INFINITY, 1.0, 1.0) }
     }
 
-    @Test fun blackHoleRadiusScalesLinearlyWithMass() {
+    @Test fun schwarzschildRadiusScalesLinearlyWithMass() {
         val one = PhysicsEngine.schwarzschildRadius(1.0)
         val two = PhysicsEngine.schwarzschildRadius(2.0)
         assertEquals(one * 2.0, two, 1e-25)

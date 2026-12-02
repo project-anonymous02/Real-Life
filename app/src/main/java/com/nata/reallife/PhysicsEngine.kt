@@ -4,8 +4,8 @@ import kotlin.math.PI
 import kotlin.math.sqrt
 
 /**
- * Deterministic, unit-aware educational models.
- * These are idealized models; callers must label assumptions in the UI.
+ * Deterministic educational models using SI units.
+ * These are idealized equations, not a general-purpose numerical solver.
  */
 object PhysicsEngine {
     const val STANDARD_GRAVITY = 9.80665
@@ -13,28 +13,63 @@ object PhysicsEngine {
     const val SPEED_OF_LIGHT = 299_792_458.0
 
     data class ProjectileState(val x: Double, val y: Double, val vx: Double, val vy: Double)
+    data class ProjectileSummary(val flightTime: Double, val range: Double, val maxHeight: Double)
+
+    private fun finite(vararg values: Double) {
+        require(values.all { it.isFinite() }) { "Inputs must be finite numbers" }
+    }
 
     fun weight(massKg: Double, gravity: Double): Double {
+        finite(massKg, gravity)
         require(massKg >= 0.0 && gravity >= 0.0)
         return massKg * gravity
     }
 
     fun freeFallDistance(timeSeconds: Double, gravity: Double, initialVelocity: Double = 0.0): Double {
+        finite(timeSeconds, gravity, initialVelocity)
         require(timeSeconds >= 0.0 && gravity >= 0.0)
         return initialVelocity * timeSeconds + 0.5 * gravity * timeSeconds * timeSeconds
     }
 
+    /** Small-angle approximation for an ideal simple pendulum. */
     fun pendulumPeriod(lengthMeters: Double, gravity: Double): Double {
+        finite(lengthMeters, gravity)
         require(lengthMeters > 0.0 && gravity > 0.0)
         return 2.0 * PI * sqrt(lengthMeters / gravity)
     }
 
     fun escapeVelocity(massKg: Double, radiusMeters: Double): Double {
+        finite(massKg, radiusMeters)
         require(massKg >= 0.0 && radiusMeters > 0.0)
         return sqrt(2.0 * GRAVITATIONAL_CONSTANT * massKg / radiusMeters)
     }
 
+    /** Newtonian gravitational acceleration at distance r from a spherical mass. */
+    fun gravitationalAcceleration(massKg: Double, distanceMeters: Double): Double {
+        finite(massKg, distanceMeters)
+        require(massKg >= 0.0 && distanceMeters > 0.0)
+        return GRAVITATIONAL_CONSTANT * massKg / (distanceMeters * distanceMeters)
+    }
+
+    /** Circular-orbit speed in the Newtonian two-body approximation. */
+    fun circularOrbitSpeed(centralMassKg: Double, orbitalRadiusMeters: Double): Double {
+        finite(centralMassKg, orbitalRadiusMeters)
+        require(centralMassKg > 0.0 && orbitalRadiusMeters > 0.0)
+        return sqrt(GRAVITATIONAL_CONSTANT * centralMassKg / orbitalRadiusMeters)
+    }
+
+    /** Period of a circular orbit; radius is measured from the central body's center. */
+    fun circularOrbitPeriod(centralMassKg: Double, orbitalRadiusMeters: Double): Double {
+        finite(centralMassKg, orbitalRadiusMeters)
+        require(centralMassKg > 0.0 && orbitalRadiusMeters > 0.0)
+        return 2.0 * PI * sqrt(
+            orbitalRadiusMeters * orbitalRadiusMeters * orbitalRadiusMeters /
+                (GRAVITATIONAL_CONSTANT * centralMassKg)
+        )
+    }
+
     fun schwarzschildRadius(massKg: Double): Double {
+        finite(massKg)
         require(massKg >= 0.0)
         return 2.0 * GRAVITATIONAL_CONSTANT * massKg / (SPEED_OF_LIGHT * SPEED_OF_LIGHT)
     }
@@ -45,12 +80,28 @@ object PhysicsEngine {
         initialVy: Double,
         gravity: Double = STANDARD_GRAVITY
     ): ProjectileState {
+        finite(timeSeconds, initialVx, initialVy, gravity)
         require(timeSeconds >= 0.0 && gravity >= 0.0)
         return ProjectileState(
             x = initialVx * timeSeconds,
             y = initialVy * timeSeconds - 0.5 * gravity * timeSeconds * timeSeconds,
             vx = initialVx,
             vy = initialVy - gravity * timeSeconds
+        )
+    }
+
+    /** Same launch and landing height, with no drag and constant downward gravity. */
+    fun projectileSummary(initialSpeed: Double, launchAngleRadians: Double, gravity: Double = STANDARD_GRAVITY): ProjectileSummary {
+        finite(initialSpeed, launchAngleRadians, gravity)
+        require(initialSpeed >= 0.0 && gravity > 0.0)
+        require(launchAngleRadians in 0.0..PI)
+        val vx = initialSpeed * kotlin.math.cos(launchAngleRadians)
+        val vy = initialSpeed * kotlin.math.sin(launchAngleRadians)
+        val flightTime = 2.0 * vy / gravity
+        return ProjectileSummary(
+            flightTime = flightTime,
+            range = vx * flightTime,
+            maxHeight = vy * vy / (2.0 * gravity)
         )
     }
 
