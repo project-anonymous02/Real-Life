@@ -59,7 +59,7 @@ private val nasaModels = listOf(
 )
 
 @Composable
-fun Space3DScreen() {
+fun NasaModelsScreen() {
     var selectedName = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("Earth") }
     val selected = nasaModels.first { it.name == selectedName.value }
 

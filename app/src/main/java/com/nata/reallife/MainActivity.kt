@@ -145,7 +145,7 @@ fun RealLifeApp() {
                         onDeleteExperiment = { id -> experiments = experiments.filterNot { it.id == id } },
                         onEditExperiment = { record -> noteQuestion = record.question; noteObservation = record.observation }
                     )
-                    5 -> Space3DScreen()
+                    5 -> Scientific3DScreen()
                 }
             }
         }
