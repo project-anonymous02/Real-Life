@@ -31,12 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.*
 
-private val Ink = Color(0xFF080D18)
-private val Panel = Color(0xFF111B2B)
-private val Line = Color(0xFF24344A)
-private val Cyan = Color(0xFF54D9E8)
-private val Mint = Color(0xFF91E7C2)
-private val Muted = Color(0xFF91A2B8)
+val Ink = Color(0xFF080D18)
+val Panel = Color(0xFF111B2B)
+val Line = Color(0xFF24344A)
+val Cyan = Color(0xFF54D9E8)
+val Mint = Color(0xFF91E7C2)
+val Muted = Color(0xFF91A2B8)
 
 data class ExperimentRecord(
     val id: String,
@@ -111,7 +111,7 @@ fun RealLifeApp() {
         Scaffold(containerColor = Ink, bottomBar = {
             NavigationBar(containerColor = Panel, contentColor = Muted) {
                 val labels = listOf("Explore", "Lab", "Orbit", "Theory", "Notes", "3D")
-                val icons = listOf(Icons.Default.Explore, Icons.Default.Science, Icons.Default.Public, Icons.Default.AutoStories, Icons.Default.MenuBook, Icons.Default.ThreeDRotation)
+                val icons = listOf(Icons.Default.Explore, Icons.Default.Science, Icons.Default.Public, Icons.Default.AutoStories, Icons.Default.MenuBook, Icons.Default.Explore)
                 labels.forEachIndexed { i, label ->
                     NavigationBarItem(selected = tab == i, onClick = { tab = i },
                         icon = { Icon(icons[i], null) },

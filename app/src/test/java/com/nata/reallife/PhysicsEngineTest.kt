@@ -60,6 +60,15 @@ class PhysicsEngineTest {
         assertThrows(IllegalArgumentException::class.java) { PhysicsEngine.projectileAt(Double.POSITIVE_INFINITY, 1.0, 1.0) }
     }
 
+    @Test fun overflowingDerivedResultsAreRejected() {
+        assertThrows(IllegalArgumentException::class.java) {
+            PhysicsEngine.weight(Double.MAX_VALUE, 2.0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            PhysicsEngine.freeFallDistance(Double.MAX_VALUE, 9.8)
+        }
+    }
+
     @Test fun schwarzschildRadiusScalesLinearlyWithMass() {
         val one = PhysicsEngine.schwarzschildRadius(1.0)
         val two = PhysicsEngine.schwarzschildRadius(2.0)

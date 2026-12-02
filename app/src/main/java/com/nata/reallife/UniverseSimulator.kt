@@ -94,13 +94,18 @@ private fun UniverseCanvas(
     mode: String, mass: Float, radius: Float, expansion: Float, timeScale: Float, paused: Boolean, modifier: Modifier
 ) {
     var phase by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(paused, timeScale) {
+    var expansionProgress by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(paused, timeScale, mode) {
         var previous = 0L
-        while (!paused) {
+        while (!paused && (mode == "Orbit" || expansionProgress < 1f)) {
             withFrameNanos { now ->
                 if (previous != 0L) {
                     val delta = (now - previous) / 1_000_000_000f
-                    phase = (phase + delta * timeScale * 0.18f) % (2f * PI.toFloat())
+                    if (mode == "Orbit") {
+                        phase = (phase + delta * timeScale * 0.18f) % (2f * PI.toFloat())
+                    } else {
+                        expansionProgress = (expansionProgress + delta * timeScale * 0.04f).coerceAtMost(1f)
+                    }
                 }
                 previous = now
             }
@@ -123,7 +128,8 @@ private fun UniverseCanvas(
             drawLine(UniverseCyan.copy(alpha = 0.35f), center, planet, 1.dp.toPx())
             drawCircle(Color(0xFF91E7C2), 5.dp.toPx(), planet)
         } else {
-            val scale = 0.45f + ((phase / (2f * PI.toFloat())) * expansion).coerceAtMost(1.2f)
+            // Expansion is monotonic and saturates; it no longer loops back to a smaller universe.
+            val scale = 0.45f + expansionProgress * 0.3f * expansion
             val center = Offset(w * 0.5f, h * 0.5f)
             drawCircle(UniverseCyan.copy(alpha = 0.25f), 10.dp.toPx(), center)
             for (i in 0..11) {

@@ -19,74 +19,74 @@ object PhysicsEngine {
         require(values.all { it.isFinite() }) { "Inputs must be finite numbers" }
     }
 
+    private fun finiteResult(value: Double): Double {
+        require(value.isFinite()) { "Result exceeds the supported numeric range" }
+        return value
+    }
+
     fun weight(massKg: Double, gravity: Double): Double {
         finite(massKg, gravity)
         require(massKg >= 0.0 && gravity >= 0.0)
-        return massKg * gravity
+        return finiteResult(massKg * gravity)
     }
 
     fun freeFallDistance(timeSeconds: Double, gravity: Double, initialVelocity: Double = 0.0): Double {
         finite(timeSeconds, gravity, initialVelocity)
         require(timeSeconds >= 0.0 && gravity >= 0.0)
-        return initialVelocity * timeSeconds + 0.5 * gravity * timeSeconds * timeSeconds
+        return finiteResult(initialVelocity * timeSeconds + 0.5 * gravity * timeSeconds * timeSeconds)
     }
 
     /** Small-angle approximation for an ideal simple pendulum. */
     fun pendulumPeriod(lengthMeters: Double, gravity: Double): Double {
         finite(lengthMeters, gravity)
         require(lengthMeters > 0.0 && gravity > 0.0)
-        return 2.0 * PI * sqrt(lengthMeters / gravity)
+        return finiteResult(2.0 * PI * sqrt(lengthMeters / gravity))
     }
 
     fun escapeVelocity(massKg: Double, radiusMeters: Double): Double {
         finite(massKg, radiusMeters)
         require(massKg >= 0.0 && radiusMeters > 0.0)
-        return sqrt(2.0 * GRAVITATIONAL_CONSTANT * massKg / radiusMeters)
+        return finiteResult(sqrt(2.0 * GRAVITATIONAL_CONSTANT * massKg / radiusMeters))
     }
 
     /** Newtonian gravitational acceleration at distance r from a spherical mass. */
     fun gravitationalAcceleration(massKg: Double, distanceMeters: Double): Double {
         finite(massKg, distanceMeters)
         require(massKg >= 0.0 && distanceMeters > 0.0)
-        return GRAVITATIONAL_CONSTANT * massKg / (distanceMeters * distanceMeters)
+        return finiteResult(GRAVITATIONAL_CONSTANT * massKg / (distanceMeters * distanceMeters))
     }
 
     /** Circular-orbit speed in the Newtonian two-body approximation. */
     fun circularOrbitSpeed(centralMassKg: Double, orbitalRadiusMeters: Double): Double {
         finite(centralMassKg, orbitalRadiusMeters)
         require(centralMassKg > 0.0 && orbitalRadiusMeters > 0.0)
-        return sqrt(GRAVITATIONAL_CONSTANT * centralMassKg / orbitalRadiusMeters)
+        return finiteResult(sqrt(GRAVITATIONAL_CONSTANT * centralMassKg / orbitalRadiusMeters))
     }
 
     /** Period of a circular orbit; radius is measured from the central body's center. */
     fun circularOrbitPeriod(centralMassKg: Double, orbitalRadiusMeters: Double): Double {
         finite(centralMassKg, orbitalRadiusMeters)
         require(centralMassKg > 0.0 && orbitalRadiusMeters > 0.0)
-        return 2.0 * PI * sqrt(
+        return finiteResult(2.0 * PI * sqrt(
             orbitalRadiusMeters * orbitalRadiusMeters * orbitalRadiusMeters /
                 (GRAVITATIONAL_CONSTANT * centralMassKg)
-        )
+        ))
     }
 
     fun schwarzschildRadius(massKg: Double): Double {
         finite(massKg)
         require(massKg >= 0.0)
-        return 2.0 * GRAVITATIONAL_CONSTANT * massKg / (SPEED_OF_LIGHT * SPEED_OF_LIGHT)
+        return finiteResult(2.0 * GRAVITATIONAL_CONSTANT * massKg / (SPEED_OF_LIGHT * SPEED_OF_LIGHT))
     }
 
-    fun projectileAt(
-        timeSeconds: Double,
-        initialVx: Double,
-        initialVy: Double,
-        gravity: Double = STANDARD_GRAVITY
-    ): ProjectileState {
+    fun projectileAt(timeSeconds: Double, initialVx: Double, initialVy: Double, gravity: Double = STANDARD_GRAVITY): ProjectileState {
         finite(timeSeconds, initialVx, initialVy, gravity)
         require(timeSeconds >= 0.0 && gravity >= 0.0)
         return ProjectileState(
-            x = initialVx * timeSeconds,
-            y = initialVy * timeSeconds - 0.5 * gravity * timeSeconds * timeSeconds,
+            x = finiteResult(initialVx * timeSeconds),
+            y = finiteResult(initialVy * timeSeconds - 0.5 * gravity * timeSeconds * timeSeconds),
             vx = initialVx,
-            vy = initialVy - gravity * timeSeconds
+            vy = finiteResult(initialVy - gravity * timeSeconds)
         )
     }
 
@@ -97,11 +97,11 @@ object PhysicsEngine {
         require(launchAngleRadians in 0.0..PI)
         val vx = initialSpeed * kotlin.math.cos(launchAngleRadians)
         val vy = initialSpeed * kotlin.math.sin(launchAngleRadians)
-        val flightTime = 2.0 * vy / gravity
+        val flightTime = finiteResult(2.0 * vy / gravity)
         return ProjectileSummary(
             flightTime = flightTime,
-            range = vx * flightTime,
-            maxHeight = vy * vy / (2.0 * gravity)
+            range = finiteResult(vx * flightTime),
+            maxHeight = finiteResult(vy * vy / (2.0 * gravity))
         )
     }
 
@@ -109,9 +109,7 @@ object PhysicsEngine {
     fun branchingUniverseCount(branchesPerNode: Int, generations: Int): Long {
         require(branchesPerNode >= 1 && generations >= 0)
         var count = 1L
-        repeat(generations) {
-            count = Math.multiplyExact(count, branchesPerNode.toLong())
-        }
+        repeat(generations) { count = Math.multiplyExact(count, branchesPerNode.toLong()) }
         return count
     }
 }
