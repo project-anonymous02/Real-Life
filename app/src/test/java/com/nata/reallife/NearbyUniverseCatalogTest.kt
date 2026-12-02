@@ -36,10 +36,14 @@ class NearbyUniverseCatalogTest {
         assertTrue(virgo.x < 0.0 && virgo.y > 0.0 && virgo.z < 0.0)
     }
 
+    @Test fun ngc253UsesTheMoreRecentTrgbDistanceEstimate() {
+        assertEquals(11.41, NearbyUniverseCatalog.byId("ngc253").distanceLightYears / 1_000_000.0, 1e-9)
+    }
+
     @Test fun uncertaintyIsPresentOnlyWhereTheCitedEstimateProvidesIt() {
         assertEquals(160_000.0, NearbyUniverseCatalog.byId("m81").distanceUncertaintyLightYears!!, 1e-6)
         assertEquals(326_000.0, NearbyUniverseCatalog.byId("centaurus-a").distanceUncertaintyLightYears!!, 1e-6)
-        assertEquals(1_210_000.0, NearbyUniverseCatalog.byId("ngc253").distanceUncertaintyLightYears!!, 1e-6)
+        assertEquals(326_000.0, NearbyUniverseCatalog.byId("ngc253").distanceUncertaintyLightYears!!, 1e-6)
         assertEquals(null, NearbyUniverseCatalog.byId("m87").distanceUncertaintyLightYears)
     }
 }

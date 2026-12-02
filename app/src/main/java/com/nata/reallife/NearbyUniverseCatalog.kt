@@ -58,10 +58,10 @@ object NearbyUniverseCatalog {
         NearbyUniverseRecord(
             id = "ngc253", name = "NGC 253", structureName = "Sculptor Group",
             anchorRole = "Bright-member anchor",
-            distanceLightYears = 12_850_000.0, distanceUncertaintyLightYears = 1_210_000.0,
+            distanceLightYears = 11_410_000.0, distanceUncertaintyLightYears = 326_000.0,
             rightAscensionDegrees = 11.8880583, declinationDegrees = -25.2888000,
             description = "A prominent spiral galaxy associated with the Sculptor Group.",
-            distanceSource = "Published estimate 3.94 Mpc; converted to 12.85 Mly (uncertainty 0.37 Mpc)."
+            distanceSource = "Mutlu-Pakdil et al. (2024): 3.50 ± 0.10 Mpc, converted to 11.41 ± 0.33 Mly."
         ),
         NearbyUniverseRecord(
             id = "centaurus-a", name = "Centaurus A / NGC 5128", structureName = "Centaurus A Group",
