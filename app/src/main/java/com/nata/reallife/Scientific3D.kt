@@ -315,7 +315,7 @@ private fun DoubleSlitPattern(wavelength: Double, separation: Double, slitWidth:
   drawLine(Color(0xFF71849A), Offset(barrierX, h*.12f), Offset(barrierX, h*.5f-slitGap/2), 7.dp.toPx())
   drawLine(Color(0xFF71849A), Offset(barrierX, h*.5f+slitGap/2), Offset(barrierX, h*.88f), 7.dp.toPx())
   drawLine(Cyan.copy(alpha=.7f), Offset(screenX,h*.1f), Offset(screenX,h*.9f), 2.dp.toPx())
-  val halfRange=.04
+  val halfRange=.12
   val samples=220
   val intensities=FloatArray(samples+1) { index ->
    val y=((index.toDouble()/samples)-.5)*2.0*halfRange
@@ -326,7 +326,7 @@ private fun DoubleSlitPattern(wavelength: Double, separation: Double, slitWidth:
    val y1=h*.1f+(i+1).toFloat()/samples*h*.8f
    val intensity=(intensities[i]+intensities[i+1])*.5f
    val halfWidth=(intensity*48.dp.toPx()).coerceAtLeast(1.dp.toPx())
-   drawLine(Color(0xFF91E7C2).copy(alpha=.12f+intensity*.88f),Offset(screenX-halfWidth,y0),Offset(screenX+halfWidth,y1),maxOf(1.dp.toPx(),h/samples*.8f))
+   drawLine(Color(0xFF91E7C2).copy(alpha=.12f+intensity*.88f),Offset(screenX-halfWidth,y0),Offset(screenX+halfWidth,y0),maxOf(1.dp.toPx(),h/samples*.8f))
   }
   val centerY=h*.5f
   drawCircle(Color(0xFFFFD58A),4.dp.toPx(),Offset(w*.12f,centerY))
