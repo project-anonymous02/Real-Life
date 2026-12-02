@@ -2,25 +2,21 @@
 
 Real Life is an Android scientific sandbox for exploring physical experiments, hard-to-observe phenomena, and theoretical models.
 
-## Current foundation
+## Current features
 
 - Jetpack Compose / Material 3 dark interface.
-- Gravity controls and educational visual models for atoms, double-slit interference, and branching-universe toy models.
+- Interactive lab for gravity, atom illustrations, double-slit interference, and a clearly-labelled branching-universe toy model.
+- Universe simulator with Newtonian circular-orbit controls and a separate visual expansion toy model.
+- Live parameter controls and derived orbital speed/period metrics.
 - Theory library distinguishing established physics, interpretations, open research problems, and speculation.
-- Research notebook prototype.
-- Deterministic physics calculation module with validation and unit tests.
+- Research notebook prototype (drafts currently live for the app session).
+- Deterministic physics calculation module with input validation and unit tests.
 
-## Physics engine
+## Physics and scientific limits
 
-`PhysicsEngine` currently provides:
-- Weight and free-fall displacement.
-- Small-angle simple-pendulum period.
-- Idealized projectile motion.
-- Newtonian escape velocity.
-- Schwarzschild radius.
-- A clearly labelled combinatorial branching-tree toy model.
+The engine uses SI units and idealized equations. It includes weight, free-fall displacement, small-angle pendulum period, projectile motion, Newtonian gravitational acceleration, circular-orbit speed and period, escape velocity, Schwarzschild radius, and a combinatorial branching-tree toy model.
 
-The engine uses SI units. It rejects invalid physical inputs. It does not claim that a toy multiverse branching tree represents observed universes or that the simplified models are precision research instruments.
+Orbit mode assumes a Newtonian circular two-body system with a negligible-mass orbiting body. Expansion mode is a visual analogy only; it does not solve the Friedmann equations. The multiverse branching tree is not a physical prediction. Simulations are educational approximations, not evidence that a hypothesis is true or precision research instruments.
 
 ## Build
 

@@ -54,10 +54,12 @@ fun RealLifeApp() {
     MaterialTheme(colorScheme = darkColorScheme(background = Ink, surface = Panel, primary = Cyan, secondary = Mint)) {
         Scaffold(containerColor = Ink, bottomBar = {
             NavigationBar(containerColor = Panel, contentColor = Muted) {
-                listOf("Explore", "Lab", "Theories", "Notes").forEachIndexed { i, label ->
+                val labels = listOf("Explore", "Lab", "Universe", "Theories", "Notes")
+                val icons = listOf(Icons.Default.Explore, Icons.Default.Science, Icons.Default.Public, Icons.Default.AutoStories, Icons.Default.MenuBook)
+                labels.forEachIndexed { i, label ->
                     NavigationBarItem(selected = tab == i, onClick = { tab = i },
-                        icon = { Icon(listOf(Icons.Default.Explore, Icons.Default.Science, Icons.Default.Public, Icons.Default.MenuBook)[i], null) },
-                        label = { Text(label, fontSize = 10.sp) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Cyan, selectedTextColor = Cyan, indicatorColor = Color(0xFF20384A)))
+                        icon = { Icon(icons[i], null) },
+                        label = { Text(label, fontSize = 9.sp) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Cyan, selectedTextColor = Cyan, indicatorColor = Color(0xFF20384A)))
                 }
             }
         }) { pad ->
@@ -67,12 +69,13 @@ fun RealLifeApp() {
                     Spacer(Modifier.width(10.dp))
                     Column { Text("REAL LIFE", fontWeight = FontWeight.Black, letterSpacing = 2.sp, color = Color.White); Text("A universe on your fingertips", fontSize = 11.sp, color = Muted) }
                     Spacer(Modifier.weight(1f))
-                    Text("v1.0", color = Muted, fontSize = 11.sp)
+                    Text("v1.1", color = Muted, fontSize = 11.sp)
                 }
                 when (tab) {
-                    0 -> ExploreScreen(onLab = { tab = 1 }, onTheory = { tab = 2 })
+                    0 -> ExploreScreen(onLab = { tab = 1 }, onTheory = { tab = 3 })
                     1 -> LabScreen(selected, { selected = it }, gravity, { gravity = it }, mass, { mass = it }, speed, { speed = it }, running, { running = it })
-                    2 -> TheoryScreen()
+                    2 -> UniverseSimulatorScreen()
+                    3 -> TheoryScreen()
                     else -> NotesScreen(noteQuestion, { noteQuestion = it }, noteObservation, { noteObservation = it })
                 }
             }
