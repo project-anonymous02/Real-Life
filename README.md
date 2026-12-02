@@ -5,18 +5,23 @@ Real Life is an Android scientific sandbox for exploring physical experiments, h
 ## Current features
 
 - Jetpack Compose / Material 3 dark interface.
-- Interactive lab for gravity, atom illustrations, double-slit interference, and a clearly-labelled branching-universe toy model.
-- Universe simulator with Newtonian circular-orbit controls and a separate visual expansion toy model.
-- Live parameter controls and derived orbital speed/period metrics.
-- Theory library distinguishing established physics, interpretations, open research problems, and speculation.
-- Research notebook with automatic on-device draft persistence across app restarts.
+- Interactive learning lab for gravity, atomic structure illustrations, double-slit interference, and branching-universe toy models.
+- Newtonian orbit and visual expansion sandbox with adjustable parameters.
+- **3D Space Explorer powered by Filament through SceneView**, with touch-orbit and pinch-zoom controls. It streams Earth, Moon, and Mars GLB assets from NASA sources.
+- Experiment notebook with locally persisted drafts and experiment records (create, edit, delete).
 - Deterministic physics calculation module with input validation and unit tests.
+
+## 3D asset sources and credits
+
+- Earth: NASA/JPL-Caltech, [NASA Earth 3D Model](https://science.nasa.gov/learn/heat/resource/earth-3d-model/) (GLB, approx. 12.32 MB).
+- Moon: NASA Goddard Space Flight Center / Lunar Reconnaissance Orbiter, [Moon 3D Models](https://svs.gsfc.nasa.gov/14959/) (`moon_small.glb`, approx. 13.2 MB).
+- Mars: NASA/JPL-Caltech, [Mars 3D Model](https://science.nasa.gov/resource/planet-mars-3d-model/) (GLB, approx. 3.85 MB).
+
+The model files are loaded from NASA-hosted HTTPS URLs when the 3D viewer is opened, so an internet connection is required. They are not bundled in the APK. NASA media usage guidelines apply; the app is not endorsed by NASA.
 
 ## Physics and scientific limits
 
-The engine uses SI units and idealized equations. It includes weight, free-fall displacement, small-angle pendulum period, projectile motion, Newtonian gravitational acceleration, circular-orbit speed and period, escape velocity, Schwarzschild radius, and a combinatorial branching-tree toy model.
-
-Orbit mode assumes a Newtonian circular two-body system with a negligible-mass orbiting body. Expansion mode is a visual analogy only; it does not solve the Friedmann equations. The multiverse branching tree is not a physical prediction. Simulations are educational approximations, not evidence that a hypothesis is true or precision research instruments.
+The engine uses SI units and idealized equations. Orbit mode assumes a Newtonian circular two-body system with a negligible-mass orbiting body. Expansion mode is a visual analogy only; it does not solve the Friedmann equations. The multiverse branching tree is not a physical prediction. NASA 3D meshes are visualization assets, not live sensor data. Simulations are educational approximations, not evidence that a hypothesis is true or precision research instruments.
 
 ## Build
 
@@ -27,9 +32,4 @@ gradle :app:testDebugUnitTest
 gradle :app:assembleDebug
 ```
 
-Every push to `main`, pull request, and manual workflow dispatch runs unit tests before assembling the debug APK. Download the APK from the workflow's Artifacts section.
-
-
-## Local data
-
-Notebook question and observation drafts hºÚn¶ÚîÆ­y×î–Z.¶›­±«ŞvÚ?š{~)^³÷(šš,ŠèºÚn·öÚ²–[-v‹­·Qºw·ù§·÷â•ë?r‰©¢È¨ş‹­¦ëm«!±ée²×hºÛq¶Ú/‰ì-…çî–Z.¶›­¢»¬zšv}tÓù§·÷â•ë?r‰©¢È¨ş‹­¦ëm«!±ée²×hºÛq·ûZŠYõÓOæßßŠW¬ıÊ&¦‹"£ú.¶›­ı¶¬†Ç¥–Ë]¢ëmÆÛh¾'°¥ªí²‡â
+Every push to `main`, pull request, and manual workflow dispatch runs unit tests before assembling the debug APK. Download the APK from the GitHub Actions workflow's Artifacts section.

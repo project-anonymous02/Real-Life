@@ -110,8 +110,8 @@ fun RealLifeApp() {
     MaterialTheme(colorScheme = darkColorScheme(background = Ink, surface = Panel, primary = Cyan, secondary = Mint)) {
         Scaffold(containerColor = Ink, bottomBar = {
             NavigationBar(containerColor = Panel, contentColor = Muted) {
-                val labels = listOf("Explore", "Lab", "Universe", "Theories", "Notes")
-                val icons = listOf(Icons.Default.Explore, Icons.Default.Science, Icons.Default.Public, Icons.Default.AutoStories, Icons.Default.MenuBook)
+                val labels = listOf("Explore", "Lab", "Orbit", "Theory", "Notes", "3D")
+                val icons = listOf(Icons.Default.Explore, Icons.Default.Science, Icons.Default.Public, Icons.Default.AutoStories, Icons.Default.MenuBook, Icons.Default.ThreeDRotation)
                 labels.forEachIndexed { i, label ->
                     NavigationBarItem(selected = tab == i, onClick = { tab = i },
                         icon = { Icon(icons[i], null) },
@@ -132,7 +132,7 @@ fun RealLifeApp() {
                     1 -> LabScreen(selected, { selected = it }, gravity, { gravity = it }, mass, { mass = it }, speed, { speed = it }, running, { running = it })
                     2 -> UniverseSimulatorScreen()
                     3 -> TheoryScreen()
-                    else -> NotesScreen(
+                    4 -> NotesScreen(
                         question = noteQuestion,
                         onQuestionChange = { noteQuestion = it },
                         observation = noteObservation,
@@ -145,6 +145,7 @@ fun RealLifeApp() {
                         onDeleteExperiment = { id -> experiments = experiments.filterNot { it.id == id } },
                         onEditExperiment = { record -> noteQuestion = record.question; noteObservation = record.observation }
                     )
+                    5 -> Space3DScreen()
                 }
             }
         }
@@ -390,7 +391,7 @@ fun NotesScreen(
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             title = { Text("Delete experiment?") },
-            text = { Text(""${experiment.title}" will be removed from this device.") },
+            text = { Text("\"${experiment.title}\" will be removed from this device.") },
             confirmButton = { TextButton(onClick = { onDeleteExperiment(experiment.id); pendingDelete = null }) { Text("Delete", color = Color(0xFFFF9B9B)) } },
             dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } },
             containerColor = Panel,
