@@ -76,7 +76,7 @@ fun Scientific3DScreen() {
 @Composable
 private fun SolarSystem3DPanel() {
  val context=LocalContext.current
- val ephemerisResult by produceState<Result<SolarSystemEphemeris>?>(initialValue=null,context) {
+ val ephemerisResult by produceState<Result<SolarSystemEphemeris>?>(null,context) {
   value=withContext(Dispatchers.IO) {
    runCatching {
     context.assets.open(SolarSystemEphemeris.ASSET_PATH).use { SolarSystemEphemeris.load(it) }
