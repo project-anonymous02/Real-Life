@@ -333,8 +333,5 @@ private fun DoubleSlitPattern(wavelength: Double, separation: Double, slitWidth:
   drawLine(Color(0xFF54D9E8).copy(alpha=.55f),Offset(w*.15f,centerY),Offset(barrierX-8.dp.toPx(),centerY),1.dp.toPx())
   drawLine(Color(0xFF54D9E8).copy(alpha=.25f),Offset(barrierX+8.dp.toPx(),centerY-slitGap/2),Offset(screenX-4.dp.toPx(),centerY),1.dp.toPx())
   drawLine(Color(0xFF54D9E8).copy(alpha=.25f),Offset(barrierX+8.dp.toPx(),centerY+slitGap/2),Offset(screenX-4.dp.toPx(),centerY),1.dp.toPx())
-  drawContext.canvas.nativeCanvas.drawText("SOURCE",w*.07f,h*.95f,android.graphics.Paint().apply { color=android.graphics.Color.LTGRAY; textSize=10.dp.toPx() })
-  drawContext.canvas.nativeCanvas.drawText("TWO SLITS",barrierX-22.dp.toPx(),h*.08f,android.graphics.Paint().apply { color=android.graphics.Color.LTGRAY; textSize=10.dp.toPx() })
-  drawContext.canvas.nativeCanvas.drawText("INTENSITY",screenX-25.dp.toPx(),h*.08f,android.graphics.Paint().apply { color=android.graphics.Color.LTGRAY; textSize=10.dp.toPx() })
  }
 }
