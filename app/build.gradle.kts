@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.nata.reallife"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.nata.reallife"
