@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -48,6 +49,8 @@ fun RealLifeApp() {
     var mass by remember { mutableFloatStateOf(5f) }
     var speed by remember { mutableFloatStateOf(3f) }
     var running by remember { mutableStateOf(true) }
+    var noteQuestion by remember { mutableStateOf("") }
+    var noteObservation by remember { mutableStateOf("") }
     MaterialTheme(colorScheme = darkColorScheme(background = Ink, surface = Panel, primary = Cyan, secondary = Mint)) {
         Scaffold(containerColor = Ink, bottomBar = {
             NavigationBar(containerColor = Panel, contentColor = Muted) {
@@ -70,7 +73,7 @@ fun RealLifeApp() {
                     0 -> ExploreScreen(onLab = { tab = 1 }, onTheory = { tab = 2 })
                     1 -> LabScreen(selected, { selected = it }, gravity, { gravity = it }, mass, { mass = it }, speed, { speed = it }, running, { running = it })
                     2 -> TheoryScreen()
-                    else -> NotesScreen()
+                    else -> NotesScreen(noteQuestion, { noteQuestion = it }, noteObservation, { noteObservation = it })
                 }
             }
         }
@@ -162,6 +165,18 @@ fun LabScreen(selected: String, onSelect: (String)->Unit, gravity: Float, setGra
 
 @Composable
 fun SimulationCanvas(type:String,g:Float,m:Float,v:Float,running:Boolean,modifier:Modifier=Modifier) {
+    var phase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(running) {
+        if (running) {
+            var previousFrame = 0L
+            while (true) {
+                withFrameNanos { frameTime ->
+                    if (previousFrame != 0L) phase = (phase + (frameTime - previousFrame) / 5_000_000_000f) % 1f
+                    previousFrame = frameTime
+                }
+            }
+        }
+    }
     Canvas(modifier.background(Color(0xFF0A1422), RoundedCornerShape(16.dp))) {
         val w=size.width; val h=size.height
         for(i in 0..8) for(j in 0..5) drawCircle(Color(0xFF26384C),1.2.dp.toPx(),Offset(w*i/8f,h*j/5f))
@@ -170,7 +185,6 @@ fun SimulationCanvas(type:String,g:Float,m:Float,v:Float,running:Boolean,modifie
                 val cx=w*.5f; val cy=h*.48f
                 for(i in 1..4) drawCircle(Cyan.copy(alpha=.12f),i*28.dp.toPx(),Offset(cx,cy),style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
                 drawCircle(Color(0xFFFFD58A),18.dp.toPx(),Offset(cx,cy))
-                val phase=if(running) System.currentTimeMillis()%5000/5000f else .25f
                 val angle=phase*2*PI.toFloat()
                 drawCircle(Mint,7.dp.toPx(),Offset(cx+cos(angle)*105.dp.toPx(),cy+sin(angle)*65.dp.toPx()))
                 drawLine(Cyan,Offset(w*.12f,h*.82f),Offset(w*.88f,h*.82f),2.dp.toPx())
@@ -221,18 +235,16 @@ fun TheoryScreen() {
 }
 
 @Composable
-fun NotesScreen() {
+fun NotesScreen(question: String, onQuestionChange: (String) -> Unit, observation: String, onObservationChange: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text("Research notebook", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("A place for questions, variables, and observations.", color = Muted, fontSize = 13.sp)
         Spacer(Modifier.height(16.dp))
-        var question by remember { mutableStateOf("") }
-        var observation by remember { mutableStateOf("") }
-        OutlinedTextField(question,{question=it},label={Text("Research question")},modifier=Modifier.fillMaxWidth(),colors=fieldColors())
+        OutlinedTextField(question,onQuestionChange,label={Text("Research question")},modifier=Modifier.fillMaxWidth(),colors=fieldColors())
         Spacer(Modifier.height(10.dp))
-        OutlinedTextField(observation,{observation=it},label={Text("Observation / hypothesis")},modifier=Modifier.fillMaxWidth().height(150.dp),colors=fieldColors())
+        OutlinedTextField(observation,onObservationChange,label={Text("Observation / hypothesis")},modifier=Modifier.fillMaxWidth().height(150.dp),colors=fieldColors())
         Spacer(Modifier.height(10.dp))
-        Text("Notes stay on this screen for this session in the first version.", color=Muted, fontSize=11.sp)
+        Text("Your notes remain available while you move between tabs during this session.", color=Muted, fontSize=11.sp)
         Spacer(Modifier.height(16.dp))
         Text("SCIENTIFIC METHOD", color=Cyan, fontSize=10.sp, fontWeight=FontWeight.Bold)
         listOf("1. Ask a focused question","2. State a testable hypothesis","3. Change one variable","4. Record the result","5. Compare with the model").forEach { Text(it,color=Color.White,fontSize=13.sp,modifier=Modifier.padding(vertical=6.dp)) }
