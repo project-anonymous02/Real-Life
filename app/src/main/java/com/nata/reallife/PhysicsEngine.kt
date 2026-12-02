@@ -2,6 +2,8 @@ package com.nata.reallife
 
 import kotlin.math.PI
 import kotlin.math.sqrt
+import kotlin.math.sin
+import kotlin.math.cos
 
 /**
  * Deterministic educational models using SI units.
@@ -103,6 +105,23 @@ object PhysicsEngine {
             range = finiteResult(vx * flightTime),
             maxHeight = finiteResult(vy * vy / (2.0 * gravity))
         )
+    }
+
+    /**
+     * Normalized Fraunhofer intensity for two identical slits of finite width.
+     * y is the screen offset from the optical axis; all lengths are in metres.
+     */
+    fun doubleSlitIntensity(
+        screenOffsetMeters: Double, wavelengthMeters: Double, slitSeparationMeters: Double,
+        slitWidthMeters: Double, screenDistanceMeters: Double
+    ): Double {
+        finite(screenOffsetMeters, wavelengthMeters, slitSeparationMeters, slitWidthMeters, screenDistanceMeters)
+        require(wavelengthMeters > 0.0 && slitSeparationMeters > 0.0 && slitWidthMeters > 0.0 && screenDistanceMeters > 0.0)
+        val sinTheta = screenOffsetMeters / kotlin.math.hypot(screenDistanceMeters, screenOffsetMeters)
+        val beta = PI * slitWidthMeters * sinTheta / wavelengthMeters
+        val alpha = PI * slitSeparationMeters * sinTheta / wavelengthMeters
+        val sinc = if (kotlin.math.abs(beta) < 1e-10) 1.0 else sin(beta) / beta
+        return finiteResult((sinc * sinc) * (cos(alpha) * cos(alpha))).coerceIn(0.0, 1.0)
     }
 
     /** Toy branching tree only; not a physical prediction of actual universes. */

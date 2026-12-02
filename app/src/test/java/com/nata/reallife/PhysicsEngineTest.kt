@@ -2,6 +2,7 @@ package com.nata.reallife
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
 
@@ -73,5 +74,18 @@ class PhysicsEngineTest {
         val one = PhysicsEngine.schwarzschildRadius(1.0)
         val two = PhysicsEngine.schwarzschildRadius(2.0)
         assertEquals(one * 2.0, two, 1e-25)
+    }
+
+    @Test fun doubleSlitHasCentralMaximumAndBoundedIntensity() {
+        val center = PhysicsEngine.doubleSlitIntensity(0.0, 500e-9, 10e-6, 2e-6, 2.0)
+        val offAxis = PhysicsEngine.doubleSlitIntensity(0.0125, 500e-9, 10e-6, 2e-6, 2.0)
+        assertEquals(1.0, center, 1e-12)
+        assertTrue(offAxis in 0.0..1.0)
+    }
+
+    @Test fun doubleSlitRejectsInvalidGeometry() {
+        assertThrows(IllegalArgumentException::class.java) {
+            PhysicsEngine.doubleSlitIntensity(0.0, 0.0, 10e-6, 2e-6, 2.0)
+        }
     }
 }

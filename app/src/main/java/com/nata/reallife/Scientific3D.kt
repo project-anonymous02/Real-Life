@@ -1,5 +1,6 @@
 package com.nata.reallife
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -12,6 +13,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,7 +53,7 @@ fun Scientific3DScreen() {
   Text("A shared 3D workspace for scientific scenes and experiments.",color=Muted,fontSize=13.sp)
   Spacer(Modifier.height(12.dp))
   Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-   listOf("Solar System","Gravity Field","Atom","NASA Models").forEach { item ->
+   listOf("Solar System","Gravity Field","Atom","Double Slit","NASA Models").forEach { item ->
     FilterChip(selected=mode==item,onClick={mode=item},label={Text(item)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF1C4655),selectedLabelColor=Cyan))
    }
   }
@@ -60,6 +62,7 @@ fun Scientific3DScreen() {
    "Solar System" -> SolarSystem3DPanel()
    "Gravity Field" -> GravityField3DPanel()
    "Atom" -> Atom3DPanel()
+   "Double Slit" -> DoubleSlitLabPanel()
    else -> NasaModelsScreen()
   }
  }
@@ -270,3 +273,68 @@ private fun AtomScene(atom:AtomSpec) {
  }
 }
 
+
+
+@Composable
+private fun DoubleSlitLabPanel() {
+ var wavelengthNm by remember { mutableFloatStateOf(520f) }
+ var separationUm by remember { mutableFloatStateOf(10f) }
+ var slitWidthUm by remember { mutableFloatStateOf(1f) }
+ val wavelength = wavelengthNm * 1e-9
+ val separation = separationUm * 1e-6
+ val slitWidth = slitWidthUm * 1e-6
+ val screenDistance = 2.0
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+  Text("QUANTUM LAB • DOUBLE SLIT", color=Cyan, fontSize=10.sp, fontWeight=FontWeight.Bold, letterSpacing=1.2.sp)
+  Text("Change the wavelength and slit geometry to see how the interference pattern changes.", color=Muted, fontSize=12.sp)
+  Spacer(Modifier.height(10.dp))
+  DoubleSlitPattern(wavelength, separation, slitWidth, screenDistance)
+  Spacer(Modifier.height(12.dp))
+  ParameterSlider("Wavelength", wavelengthNm, 380f, 700f, "nm") { wavelengthNm=it }
+  ParameterSlider("Slit separation", separationUm, 2f, 20f, "µm") { separationUm=it }
+  ParameterSlider("Slit width", slitWidthUm, .3f, 1.5f, "µm") { slitWidthUm=it }
+  Surface(color=Panel, shape=RoundedCornerShape(14.dp), modifier=Modifier.fillMaxWidth()) {
+   Column(Modifier.padding(12.dp)) {
+    Text("MODEL OUTPUT", color=Cyan, fontSize=10.sp, fontWeight=FontWeight.Bold)
+    val fringeSpacingMm = wavelength * screenDistance / separation * 1000.0
+    MetricRow("Approx. fringe spacing", "%.2f mm".format(fringeSpacingMm), "Δy ≈ λL/d (small-angle approximation)")
+    MetricRow("Screen distance", "2.00 m", "Fixed far-field screen distance")
+   }
+  }
+  Text("The plotted intensity uses the Fraunhofer double-slit model with a finite-width single-slit diffraction envelope: I ∝ sinc²(πa sinθ/λ) cos²(πd sinθ/λ). It is a wave-optics probability/intensity model, not a literal picture of a photon travelling along a known path. The far-field approximation is used.", color=Muted, fontSize=10.sp, lineHeight=15.sp)
+  Spacer(Modifier.height(16.dp))
+ }
+}
+
+@Composable
+private fun DoubleSlitPattern(wavelength: Double, separation: Double, slitWidth: Double, distance: Double) {
+ Canvas(Modifier.fillMaxWidth().height(300.dp).background(Color(0xFF050A12), RoundedCornerShape(18.dp))) {
+  val w=size.width; val h=size.height
+  val barrierX=w*.34f; val screenX=w*.86f
+  val slitGap=(h*.15f).coerceAtLeast(24.dp.toPx())
+  drawLine(Color(0xFF71849A), Offset(barrierX, h*.12f), Offset(barrierX, h*.5f-slitGap/2), 7.dp.toPx())
+  drawLine(Color(0xFF71849A), Offset(barrierX, h*.5f+slitGap/2), Offset(barrierX, h*.88f), 7.dp.toPx())
+  drawLine(Cyan.copy(alpha=.7f), Offset(screenX,h*.1f), Offset(screenX,h*.9f), 2.dp.toPx())
+  val halfRange=.04
+  val samples=220
+  val intensities=FloatArray(samples+1) { index ->
+   val y=((index.toDouble()/samples)-.5)*2.0*halfRange
+   PhysicsEngine.doubleSlitIntensity(y,wavelength,separation,slitWidth,distance).toFloat().coerceIn(0f,1f)
+  }
+  for (i in 0 until samples) {
+   val y0=h*.1f+i.toFloat()/samples*h*.8f
+   val y1=h*.1f+(i+1).toFloat()/samples*h*.8f
+   val intensity=(intensities[i]+intensities[i+1])*.5f
+   val halfWidth=(intensity*48.dp.toPx()).coerceAtLeast(1.dp.toPx())
+   drawLine(Color(0xFF91E7C2).copy(alpha=.12f+intensity*.88f),Offset(screenX-halfWidth,y0),Offset(screenX+halfWidth,y1),maxOf(1.dp.toPx(),h/samples*.8f))
+  }
+  val centerY=h*.5f
+  drawCircle(Color(0xFFFFD58A),4.dp.toPx(),Offset(w*.12f,centerY))
+  drawLine(Color(0xFF54D9E8).copy(alpha=.55f),Offset(w*.15f,centerY),Offset(barrierX-8.dp.toPx(),centerY),1.dp.toPx())
+  drawLine(Color(0xFF54D9E8).copy(alpha=.25f),Offset(barrierX+8.dp.toPx(),centerY-slitGap/2),Offset(screenX-4.dp.toPx(),centerY),1.dp.toPx())
+  drawLine(Color(0xFF54D9E8).copy(alpha=.25f),Offset(barrierX+8.dp.toPx(),centerY+slitGap/2),Offset(screenX-4.dp.toPx(),centerY),1.dp.toPx())
+  drawContext.canvas.nativeCanvas.drawText("SOURCE",w*.07f,h*.95f,android.graphics.Paint().apply { color=android.graphics.Color.LTGRAY; textSize=10.dp.toPx() })
+  drawContext.canvas.nativeCanvas.drawText("TWO SLITS",barrierX-22.dp.toPx(),h*.08f,android.graphics.Paint().apply { color=android.graphics.Color.LTGRAY; textSize=10.dp.toPx() })
+  drawContext.canvas.nativeCanvas.drawText("INTENSITY",screenX-25.dp.toPx(),h*.08f,android.graphics.Paint().apply { color=android.graphics.Color.LTGRAY; textSize=10.dp.toPx() })
+ }
+}

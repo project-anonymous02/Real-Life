@@ -47,8 +47,9 @@ data class ExperimentRecord(
 )
 
 private fun loadExperiments(prefs: android.content.SharedPreferences): List<ExperimentRecord> {
-    return runCatching {
-        val array = JSONArray(prefs.getString("experiments", "[]") ?: "[]")
+    val raw = prefs.getString("experiments", "[]") ?: "[]"
+    return try {
+        val array = JSONArray(raw)
         buildList {
             for (index in 0 until array.length()) {
                 val item = array.getJSONObject(index)
@@ -61,7 +62,16 @@ private fun loadExperiments(prefs: android.content.SharedPreferences): List<Expe
                 ))
             }
         }.sortedByDescending { it.updatedAt }
-    }.getOrDefault(emptyList())
+    } catch (_: Exception) {
+        // Keep the original payload recoverable before the normal save effect writes a clean list.
+        if (raw.isNotBlank() && raw != "[]") {
+            prefs.edit()
+                .putString("experiments_corrupt_backup", raw)
+                .putBoolean("experiments_recovery_needed", true)
+                .apply()
+        }
+        emptyList()
+    }
 }
 
 private fun saveExperiments(prefs: android.content.SharedPreferences, experiments: List<ExperimentRecord>) {
@@ -361,13 +371,16 @@ fun SimulationCanvas(type:String,g:Float,m:Float,v:Float,running:Boolean,modifie
         for(i in 0..8) for(j in 0..5) drawCircle(Color(0xFF26384C),1.2.dp.toPx(),Offset(w*i/8f,h*j/5f))
         when(type) {
             "Gravity" -> {
-                val cx=w*.5f; val cy=h*.48f
-                for(i in 1..4) drawCircle(Cyan.copy(alpha=.12f),i*28.dp.toPx(),Offset(cx,cy),style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
-                drawCircle(Color(0xFFFFD58A),18.dp.toPx(),Offset(cx,cy))
-                val angle=phase*2*PI.toFloat()
-                drawCircle(Mint,7.dp.toPx(),Offset(cx+cos(angle)*105.dp.toPx(),cy+sin(angle)*65.dp.toPx()))
-                drawLine(Cyan,Offset(w*.12f,h*.82f),Offset(w*.88f,h*.82f),2.dp.toPx())
-                drawLine(Color.White.copy(alpha=.5f),Offset(w*.15f,h*.82f),Offset(w*.15f,h*.28f),1.dp.toPx())
+                val cx=w*.5f; val floor=h*.84f
+                drawLine(Color.White.copy(alpha=.45f),Offset(w*.12f,floor),Offset(w*.88f,floor),2.dp.toPx())
+                val t=phase*1.5f
+                val fallMeters=(v*t + .5f*g*t*t).coerceAtLeast(0f)
+                val y=(h*.18f + fallMeters*2.2f.dp.toPx()).coerceAtMost(floor-12.dp.toPx())
+                drawCircle(Color(0xFFFFD58A), (8f + m*.35f).dp.toPx(),Offset(cx,y))
+                val forceLength=(m*g*.035f).coerceIn(8f,70f).dp.toPx()
+                drawLine(Cyan,Offset(cx,y+12.dp.toPx()),Offset(cx,y+12.dp.toPx()+forceLength),3.dp.toPx())
+                drawLine(Cyan,Offset(cx-5.dp.toPx(),y+forceLength+7.dp.toPx()),Offset(cx,y+forceLength+12.dp.toPx()),2.dp.toPx())
+                drawLine(Cyan,Offset(cx+5.dp.toPx(),y+forceLength+7.dp.toPx()),Offset(cx,y+forceLength+12.dp.toPx()),2.dp.toPx())
             }
             "Atom" -> {
                 val c=Offset(w/2,h/2)

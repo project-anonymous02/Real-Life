@@ -17,8 +17,13 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,6 +33,7 @@ import io.github.sceneview.SceneView
 import io.github.sceneview.rememberCameraManipulator
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberModelInstance
+import kotlinx.coroutines.delay
 import io.github.sceneview.rememberModelLoader
 
 private data class NasaPlanetModel(
@@ -110,7 +116,17 @@ fun NasaModelsScreen() {
 private fun NasaGlbScene(modelUrl: String) {
     val engine = rememberEngine()
     val modelLoader = rememberModelLoader(engine)
-    val modelInstance = rememberModelInstance(modelLoader, modelUrl)
+    var retryToken by remember(modelUrl) { mutableIntStateOf(0) }
+    var loadTimedOut by remember(modelUrl, retryToken) { mutableStateOf(false) }
+    val modelInstance = key(retryToken) { rememberModelInstance(modelLoader, modelUrl) }
+    LaunchedEffect(modelUrl, retryToken, modelInstance) {
+        if (modelInstance == null) {
+            delay(25_000)
+            if (modelInstance == null) loadTimedOut = true
+        } else {
+            loadTimedOut = false
+        }
+    }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         SceneView(
@@ -124,7 +140,19 @@ private fun NasaGlbScene(modelUrl: String) {
             }
         }
         if (modelInstance == null) {
-            Text("Loading NASA 3D model…\nInternet connection required", color = Muted, fontSize = 12.sp)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    if (loadTimedOut) "Model belum berhasil dimuat. Periksa koneksi atau coba lagi." else "Loading NASA 3D model…",
+                    color = Muted, fontSize = 12.sp
+                )
+                if (loadTimedOut) {
+                    TextButton(onClick = { loadTimedOut = false; retryToken++ }) {
+                        Text("Coba lagi", color = Cyan)
+                    }
+                } else {
+                    Text("Internet connection required", color = Muted, fontSize = 10.sp)
+                }
+            }
         }
     }
 }
